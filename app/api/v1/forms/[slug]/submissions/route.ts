@@ -1,10 +1,12 @@
+import { storeAttachments } from "@/lib/r2-attachments";
+import { readFormSubmission } from "@/lib/forms/attachments";
 import { after, NextRequest, NextResponse } from "next/server";
 import type { Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
 import { hashIp } from "@/lib/keys";
 import { leadEmail, mailJob, processDeliveries } from "@/lib/deliveries";
 import { rateLimit } from "@/lib/rate-limit";
-import { readJson, requestIp, RequestError } from "@/lib/security";
+import { requestIp, RequestError } from "@/lib/security";
 import { checkQuota } from "@/lib/billing";
 import { authorizeForm, corsHeaders, formPayload } from "@/lib/forms/endpoint";
 import { chooseAssignee } from "@/lib/assignment";
@@ -26,21 +28,24 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
 
   await rateLimit(`submission-form-${form.id}`, ip, ip === "unknown" ? 60 : 20, 60);
   await rateLimit("submission-form-total", form.id, 300, 60);
-  const body = await readJson(request);
+  const { body, files } = await readFormSubmission(request);
 
   if (body && typeof body === "object" && !Array.isArray(body) && String((body as Record<string, unknown>)._gotcha ?? "")) {
     return NextResponse.json({ ok: true }, { status: 202, headers });
   }
 
-  const validated = formPayload(form.schema, body);
+  const validated = await formPayload(form.schema, body, files);
   if (!validated.success) return NextResponse.json({ error: "Validation failed.", fields: validated.errors }, { status: 422, headers });
 
+  if (files.size) await rateLimit("submission-attachments", form.id, 30, 60);
+  const attachments = files.size ? await storeAttachments(files) : [];
   const { submission, deliveryIds } = await db.$transaction(async tx => {
   await checkQuota(tx, form.organizationId, "submissions");
   const assignment = await chooseAssignee(tx, form.id, form.organizationId);
   const submission = await tx.submission.create({
     data: {
       formId: form.id,
+      ...(attachments.length ? { attachments: { connect: attachments } } : {}),
       data: validated.data,
       contactEmail: primaryContactEmail(form.schema, validated.data),
       schemaSnapshot: form.schema as Prisma.InputJsonValue,

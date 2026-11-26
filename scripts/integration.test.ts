@@ -17,6 +17,7 @@ import { primaryContactEmail } from "../lib/forms/contact.ts";
 import { relatedEnquiries } from "../lib/duplicate-leads.ts";
 import { duplicateFormInWorkspace } from "../lib/forms/duplicate.ts";
 import { followUpAgenda } from "../lib/follow-ups.ts";
+import { downloadAttachment } from "../lib/r2-attachments.ts";
 import { followUpFilters } from "../lib/follow-up-filters.ts";
 
 const base = process.env.NEXTAUTH_URL!;
@@ -91,6 +92,72 @@ try {
   assert.ok(!Object.keys(saved.data as object).includes("_context"));
   assert.equal(await db.outboundDelivery.count({ where: { submissionId: lead.id } }), 1);
   console.log("PASS submission validation, origins, honeypot, payload limits, durable alerts");
+
+
+  const storageEndpoint = process.env.R2_ENDPOINT;
+  if (storageEndpoint && ["localhost", "127.0.0.1"].includes(new URL(storageEndpoint).hostname)) {
+    const recipient = await fixture("AttachmentOwner");
+    const teammate = await fixture("AttachmentAdmin", "ADMIN", recipient.organizationId);
+    const recipientClient = new Client();
+    const teammateClient = new Client();
+    await recipientClient.login(recipient.user.email, "IntegrationPassword2026!");
+    await teammateClient.login(teammate.user.email, "IntegrationPassword2026!");
+    const attachmentKey = createFormKey();
+    const attachmentForm = await db.form.create({ data: {
+      name: "Attachments", slug: `attachments-${suffix}`, organizationId: recipient.organizationId,
+      schema: { version: 1, fields: [{ id: "document", label: "Document", type: "file", required: true }] },
+      keyHash: attachmentKey.hash, keyPrefix: attachmentKey.prefix, allowedOrigins: ["https://allowed.example"],
+    } });
+    const endpoint = `${base}/api/v1/forms/${attachmentForm.slug}`;
+    const document = "%PDF-1.7\nTest attachment bytes.";
+    const multipart = new FormData();
+    multipart.set("payload", JSON.stringify({ _context: { utm_source: "test" } }));
+    multipart.set("file:document", new File([document], "private-estimate.pdf", { type: "application/pdf" }));
+    const send = (route: string) => fetch(`${endpoint}/${route}`, {
+      method: "POST", body: multipart, headers: { Origin: "https://allowed.example", "X-Form-Key": attachmentKey.key },
+    });
+
+    assert.equal((await send("verify")).status, 200);
+    assert.equal(await db.submission.count({ where: { formId: attachmentForm.id } }), 0);
+    const response = await send("submissions");
+    assert.equal(response.status, 201, await response.clone().text());
+    const { submission: created } = await response.json();
+    const attachment = await db.submissionAttachment.findFirstOrThrow({ where: { submissionId: created.id } });
+    const page = `/submissions/${created.id}`;
+    const path = `/api${page}/attachments/${attachment.id}`;
+    try {
+      const download = await recipientClient.fetch(path);
+      assert.equal(download.status, 200);
+      assert.equal(download.headers.get("cache-control"), "private, no-store");
+      assert.match(download.headers.get("content-disposition") ?? "", /private-estimate\.pdf/);
+      assert.equal(await download.text(), document);
+      assert.equal((await teammateClient.fetch(path)).status, 404);
+      assert.equal((await outsiderClient.fetch(path)).status, 404);
+      assert.equal((await anonymous.fetch(path)).headers.get("location"), "/sign-in");
+      assert.equal((await recipientClient.fetch(path.replace(created.id, lead.id))).status, 404);
+      assert.match(await (await recipientClient.fetch(page)).text(), /private-estimate\.pdf/);
+      assert.doesNotMatch(await (await teammateClient.fetch(page)).text(), /private-estimate\.pdf/);
+      const csv = await (await teammateClient.fetch(`/api/forms/${attachmentForm.id}/export`)).text();
+      assert.doesNotMatch(csv, /private-estimate\.pdf/);
+      await db.$transaction(async tx => {
+        const changeRole = (userId: string, role: "OWNER" | "ADMIN") => tx.organizationMember.update({
+          where: { userId_organizationId: { userId, organizationId: recipient.organizationId } }, data: { role },
+        });
+        await changeRole(recipient.user.id, "ADMIN");
+        await changeRole(teammate.user.id, "OWNER");
+      });
+      assert.equal((await recipientClient.fetch(path)).status, 404);
+      assert.equal(await (await teammateClient.fetch(path)).text(), document);
+    } finally {
+      await db.submission.delete({ where: { id: created.id } });
+      await db.submissionAttachment.update({ where: { id: attachment.id }, data: { createdAt: new Date(0) } });
+      const purge = await fetch(`${base}/api/jobs/deliveries`, { method: "POST", headers: { Authorization: `Bearer ${process.env.CRON_SECRET}` } });
+      assert.equal(purge.status, 200);
+      assert.equal(await db.submissionAttachment.findUnique({ where: { id: attachment.id } }), null);
+      await assert.rejects(() => downloadAttachment(attachment.id, AbortSignal.timeout(3000)), { name: "NoSuchKey" });
+    }
+    console.log("PASS multipart upload, owner-only downloads, ownership transfer, and object cleanup");
+  }
 
   const state = { status: "CONTACTED" as const, assigneeId: owner.user.id, followUpAt: new Date(Date.now() - 86400_000), updatedAt: saved.updatedAt, unread: false };
   await assert.rejects(() => db.$transaction(tx => saveLead(tx, outsider.organizationId, outsider.user.id, lead.id, state)), { status: 404 });

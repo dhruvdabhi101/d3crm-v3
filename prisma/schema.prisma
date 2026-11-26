@@ -138,6 +138,7 @@ model Submission {
   updatedAt            DateTime           @default(now()) @updatedAt
   assignee             User?              @relation(fields: [assigneeId], references: [id], onDelete: SetNull)
   notes                SubmissionNote[]
+  attachments          SubmissionAttachment[]
   deliveries           OutboundDelivery[]
   activities           Activity[]
   sourceOrigin         String?
@@ -151,6 +152,17 @@ model Submission {
   @@index([formId, contactEmail])
   @@index([formId, ipHash, createdAt])
   @@index([formId, status, createdAt])
+}
+
+model SubmissionAttachment {
+  id           String      @id @default(uuid()) @db.Uuid
+  fieldId      String
+  filename     String
+  createdAt    DateTime    @default(now())
+  submissionId String?
+  submission   Submission? @relation(fields: [submissionId], references: [id], onDelete: SetNull)
+
+  @@index([submissionId, createdAt])
 }
 
 model SubmissionNote {

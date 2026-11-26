@@ -115,11 +115,18 @@ test.describe("authenticated workspace", () => {
     await page.getByLabel("Allowed website origins").fill("https://example.test\nhttps://studio.example.test");
     await page.getByRole("button", { name: "Website access Optional" }).click();
     await page.locator(".field-row").first().getByRole("checkbox", { name: "Required" }).uncheck();
+    await page.getByRole("button", { name: "Add field" }).click();
+    const attachment = page.locator(".field-row").last();
+    await attachment.getByLabel("Label", { exact: true }).fill("Estimate");
+    await attachment.getByLabel("Type", { exact: true }).selectOption({ label: "File upload" });
+    await expect(attachment.getByText("Only the workspace owner can download files.", { exact: false })).toBeVisible();
+    await expect(page.getByLabel("Estimate", { exact: true })).toHaveAttribute("type", "file");
     await page.getByRole("button", { name: "Save changes", exact: true }).click();
     await expect(page.getByRole("heading", { name: "Form updated." })).toBeVisible({ timeout: 10000 });
     const saved = await db.form.findUniqueOrThrow({ where: { id: formId } });
     expect(saved.allowedOrigins).toEqual(["https://example.test", "https://studio.example.test"]);
     expect((saved.schema as typeof schema).fields[0].required).toBe(false);
+    expect((saved.schema as typeof schema).fields.at(-1)).toMatchObject({ label: "Estimate", type: "file" });
   });
 
   test("checkbox selection supports partial selection and bulk updates", async ({ page }) => {

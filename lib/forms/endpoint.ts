@@ -2,7 +2,8 @@ import { db } from "../db.ts";
 import { hashFormKey } from "../keys.ts";
 import { RequestError } from "../security.ts";
 import { submissionInput } from "./attribution.ts";
-import { validateSubmission } from "./validate.ts";
+import { attachmentErrors } from "./attachments.ts";
+import { parseFormSchema, validateSubmission } from "./validate.ts";
 
 export function corsHeaders(origin: string | null) {
   return { "Access-Control-Allow-Origin": origin ?? "*", "Access-Control-Allow-Headers": "Content-Type, X-Form-Key, Authorization", "Access-Control-Allow-Methods": "POST, OPTIONS", "Access-Control-Max-Age": "86400", Vary: "Origin", "Cache-Control": "no-store" };
@@ -16,10 +17,14 @@ export async function authorizeForm(slug: string, key: string | null, origin: st
   return form;
 }
 
-export function formPayload(schema: unknown, body: unknown) {
+export async function formPayload(schema: unknown, body: unknown, files: ReadonlyMap<string, File>) {
   let input;
   try { input = submissionInput(body); } catch (error) { return { success: false as const, errors: { _context: error instanceof Error ? error.message : "Invalid context." } }; }
-  const result = validateSubmission(schema, input.data);
+  const result = validateSubmission(schema, input.data, new Set(files.keys()));
+  if (files.size && (result.success || !result.errors._form)) {
+    const errors = await attachmentErrors(parseFormSchema(schema), files);
+    if (Object.keys(errors).length) return { success: false as const, errors: { ...(!result.success && result.errors), ...errors } };
+  }
   return result.success ? { ...result, attribution: input.attribution } : result;
 }
 

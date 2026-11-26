@@ -1,4 +1,4 @@
-export const FIELD_TYPES = ["text", "email", "tel", "number", "textarea", "select", "checkbox"] as const;
+export const FIELD_TYPES = ["text", "email", "tel", "number", "textarea", "select", "checkbox", "file"] as const;
 
 export type FieldType = (typeof FIELD_TYPES)[number];
 

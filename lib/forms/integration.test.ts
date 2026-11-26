@@ -35,3 +35,16 @@ test("generated integration code is valid JavaScript, escapes HTML and separates
   assert.equal(markup.split('</script>').length, 2);
   assert.ok(markup.includes('maxlength="5"') && markup.includes('step="any"'));
 });
+
+test("generated file form includes a file input and sends multipart data", () => {
+  const schema: FormSchema = { version: 1, fields: [
+    { id: "attachment", label: "Attachment", type: "file", required: true },
+  ] };
+  const config = { endpoint: "https://crm.example/api/v1/forms/contact/submissions", key: "publishable", name: "Contact", schema, formId: "contact", test: true };
+  const js = websiteSnippet({ ...config, format: "javascript" });
+  new Script(js);
+  assert.match(js, /upload.set\("payload", JSON.stringify\(body\)\)/);
+  assert.match(js, /upload.set\("file:" \+ field.id, file\)/);
+  assert.doesNotMatch(js, /"Content-Type": "application\/json"/);
+  assert.match(websiteSnippet({ ...config, format: "html" }), /type="file" name="attachment" accept="\.pdf,\.jpg,\.jpeg,\.png" required/);
+});

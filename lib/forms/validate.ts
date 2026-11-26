@@ -1,3 +1,4 @@
+import { MAX_ATTACHMENT_FIELDS } from "./file-limits.ts";
 import { FIELD_TYPES, type FormField, type FormSchema, type ValidationResult } from "./types.ts";
 
 const ID_PATTERN = /^[a-z][a-z0-9_]{0,49}$/;
@@ -33,17 +34,18 @@ export function parseFormSchema(input: unknown): FormSchema {
       normalized.options = [...new Set(field.options.map((option) => option.trim()).filter(Boolean))];
       if (!normalized.options.length) throw new Error(`Select “${field.label}” needs options.`);
     }
-    if (field.maxLength !== undefined) {
+    if (field.maxLength !== undefined && field.type !== "file") {
       if (!Number.isInteger(field.maxLength) || field.maxLength < 1 || field.maxLength > 10_000) throw new Error(`Field “${field.label}” has an invalid length.`);
       normalized.maxLength = field.maxLength;
     }
     return normalized;
   });
 
+  if (fields.filter(field => field.type === "file").length > MAX_ATTACHMENT_FIELDS) throw new Error(`Use at most ${MAX_ATTACHMENT_FIELDS} file fields.`);
   return { version: 1, fields };
 }
 
-export function validateSubmission(schemaInput: unknown, input: unknown): ValidationResult {
+export function validateSubmission(schemaInput: unknown, input: unknown, files: ReadonlySet<string> = new Set()): ValidationResult {
   let schema: FormSchema;
   try {
     schema = parseFormSchema(schemaInput);
@@ -63,6 +65,11 @@ export function validateSubmission(schemaInput: unknown, input: unknown): Valida
 
   for (const field of schema.fields) {
     const raw = source[field.id];
+    if (field.type === "file") {
+      if (Object.hasOwn(source, field.id)) errors[field.id] = "Upload a file using multipart form data.";
+      else if (field.required && !files.has(field.id)) errors[field.id] = "Choose a file.";
+      continue;
+    }
     if (field.type === "checkbox") {
       if (raw === undefined && !field.required) continue;
       if (typeof raw !== "boolean") errors[field.id] = "Must be true or false.";

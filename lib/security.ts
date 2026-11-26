@@ -49,10 +49,10 @@ export function validPassword(value: string) {
   return value.length >= 8 && Buffer.byteLength(value, "utf8") <= 72;
 }
 
-export async function readText(request: Request, limit = 64 * 1024) {
+export async function readBody(request: Request, limit: number) {
   if (Number(request.headers.get("content-length")) > limit) throw new RequestError("Payload is too large.", 413);
   const reader = request.body?.getReader();
-  if (!reader) return "";
+  if (!reader) return new Uint8Array();
   const chunks: Uint8Array[] = []; let length = 0;
   try {
     for (;;) {
@@ -63,7 +63,11 @@ export async function readText(request: Request, limit = 64 * 1024) {
       chunks.push(value);
     }
   } finally { reader.releaseLock(); }
-  return Buffer.concat(chunks).toString("utf8");
+  return Buffer.concat(chunks, length);
+}
+
+export async function readText(request: Request, limit = 64 * 1024) {
+  return new TextDecoder("utf-8", { ignoreBOM: true }).decode(await readBody(request, limit));
 }
 
 export async function readJson(request: Request, limit?: number): Promise<unknown> {
