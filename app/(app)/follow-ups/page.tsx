@@ -12,18 +12,12 @@ import { FollowUpControls, FollowUpFeedback } from "@/components/follow-up-contr
 import { PageHeader } from "@/components/page-header";
 import { followUpAgenda } from "@/lib/follow-ups";
 import { FOLLOW_UP_PERIODS, followUpFilters, followUpLink, type FollowUpPeriod } from "@/lib/follow-up-filters";
+import { contactName } from "@/lib/forms/contact";
 import { pageNumber, statusLabel } from "@/lib/leads";
 import { getCurrentContext } from "@/lib/permissions";
 
 const periodLabels: Record<FollowUpPeriod, string> = { overdue: "Overdue", today: "Today", upcoming: "Next 7 days", all: "All scheduled" };
 const dateLabel = (date: string) => new Intl.DateTimeFormat("en", { weekday: "short", month: "short", day: "numeric", year: "numeric", timeZone: "UTC" }).format(new Date(`${date}T00:00:00.000Z`));
-
-function contactName(data: unknown, email: string | null) {
-  const answers = data && typeof data === "object" && !Array.isArray(data) ? data as Record<string, unknown> : {};
-  const name = [answers.name, answers.full_name, answers.first_name].find(value => typeof value === "string" && value.trim());
-  if (typeof name === "string") return name.trim().slice(0, 200);
-  return email || Object.values(answers).find(value => typeof value === "string" && value.trim())?.toString().trim().slice(0, 200) || "Enquiry";
-}
 
 export default async function FollowUpsPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const { organization, user, membership } = await getCurrentContext();

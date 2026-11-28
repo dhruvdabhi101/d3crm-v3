@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { primaryContactEmail } from "./contact.ts";
+import { contactName, primaryContactEmail } from "./contact.ts";
 
 const schema = {
   version: 1,
@@ -29,4 +29,13 @@ test("malformed and legacy schemas or answers do not produce a guessed contact",
     assert.equal(primaryContactEmail(invalid, { email: "one@example.com" }), null);
   }
   for (const invalid of [null, [], "one@example.com", 123]) assert.equal(primaryContactEmail(schema, invalid), null);
+});
+
+test("contact name prefers name fields, then the email, then the first text answer", () => {
+  assert.equal(contactName({ name: "  Priya Shah ", full_name: "Other" }, "p@example.com"), "Priya Shah");
+  assert.equal(contactName({ full_name: "Tom Okafor" }, null), "Tom Okafor");
+  assert.equal(contactName({ name: "   ", message: "Hello" }, "p@example.com"), "p@example.com");
+  assert.equal(contactName({ budget: 5, message: " Hello " }, null), "Hello");
+  assert.equal(contactName({ name: "x".repeat(300) }, null).length, 200);
+  for (const empty of [null, [], {}, "text"]) assert.equal(contactName(empty, null), "Enquiry");
 });

@@ -19,3 +19,10 @@ export function primaryContactEmail(schema: unknown, data: unknown): string | nu
   }
   return null;
 }
+
+export function contactName(data: unknown, email: string | null): string {
+  const answers = data && typeof data === "object" && !Array.isArray(data) ? data as Record<string, unknown> : {};
+  const name = [answers.name, answers.full_name, answers.first_name].find(value => typeof value === "string" && value.trim());
+  if (typeof name === "string") return name.trim().slice(0, 200);
+  return email || Object.values(answers).find(value => typeof value === "string" && value.trim())?.toString().trim().slice(0, 200) || "Enquiry";
+}
