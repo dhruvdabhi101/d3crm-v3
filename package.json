@@ -9,7 +9,7 @@
     "start": "next start",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
-    "test": "node --test --experimental-strip-types lib/**/*.test.ts",
+    "test": "node --test --experimental-strip-types 'lib/**/*.test.ts'",
     "test:integration": "node --env-file=.env.test --experimental-strip-types scripts/integration.test.ts",
     "test:migrations": "node --experimental-strip-types scripts/migration.test.ts",
     "db:generate": "prisma generate",
