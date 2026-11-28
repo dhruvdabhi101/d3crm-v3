@@ -141,6 +141,7 @@ test.describe("authenticated workspace", () => {
 
   test("reply confirmation cancellation preserves edits and confirmation resets them", async ({ page }) => {
     await page.goto(`/submissions/${firstLead}`);
+    await page.getByText("Reply by email", { exact: true }).click();
     const draft = page.getByRole("region", { name: "Reply draft" });
     await draft.getByLabel("Subject", { exact: true }).fill("Keep my edited subject");
     await draft.getByRole("button", { name: "Reset draft" }).click();
