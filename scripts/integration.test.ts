@@ -23,6 +23,9 @@ import { followUpFilters } from "../lib/follow-up-filters.ts";
 const base = process.env.NEXTAUTH_URL!;
 const url = new URL(process.env.DATABASE_URL!);
 if (!["localhost", "127.0.0.1"].includes(url.hostname) || !url.pathname.endsWith("_test") || !["localhost", "127.0.0.1"].includes(new URL(base).hostname)) throw new Error("Integration checks require a local test database and server.");
+// Prisma's client auto-loads the developer's .env; scrub live billing variables so
+// these checks stay hermetic no matter what the local .env contains.
+for (const key of ["BILLING_ENABLED", "STRIPE_SECRET_KEY", "STRIPE_WEBHOOK_SECRET", "STRIPE_PRO_PRICE_ID", "FREE_FORM_LIMIT", "DODO_PAYMENTS_API_KEY", "DODO_PAYMENTS_WEBHOOK_KEY", "DODO_PRO_PRODUCT_ID", "DODO_TEST_WORKSPACE_ID", "DODO_PAYMENTS_ENVIRONMENT"]) delete process.env[key];
 const suffix = randomToken().slice(0, 10).toLowerCase();
 const userIds: string[] = []; const orgIds: string[] = []; const jobIds: string[] = [];
 
