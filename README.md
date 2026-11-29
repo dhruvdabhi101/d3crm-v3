@@ -14,7 +14,7 @@ A deliberately small contact-form CRM: one Next.js application, PostgreSQL, Pris
 - Form editing with schema snapshots that preserve historical responses and exports
 - Password recovery, email verification, expiring invitations, and member removal
 - Durable email alerts, follow-up reminders, and signed webhooks with retries and delivery history
-- Optional Stripe subscriptions, customer portal, and configurable plan limits
+- Optional Dodo subscriptions and customer portal, with legacy Stripe support
 - Enquiry timelines and owner/admin workspace activity for lead, form, and team changes
 - Optional campaign attribution and date/form-filtered lead reports
 - Client workspace creation, isolated access, and a cross-client enquiry overview
@@ -192,15 +192,22 @@ Webhook destinations must be public HTTPS hostnames on port 443 and have public 
 
 ## Subscription Billing
 
-Billing is inactive by default. Set `STRIPE_SECRET_KEY`, `STRIPE_PRO_PRICE_ID` (a recurring price), `STRIPE_WEBHOOK_SECRET`, and `BILLING_ENABLED=true` to activate it. Configure Stripe's customer portal, including cancellation, and subscribe `/api/billing/webhook` to `customer.subscription.created`, `customer.subscription.updated`, and `customer.subscription.deleted`. Choose actual prices in Stripe; the app does not invent prices or charge without owner checkout.
+Billing is inactive by default. Use an isolated database and Dodo test mode while setting up checkout.
 
-Only verified workspace owners can open checkout or the portal. Plan changes come from signed webhooks; redirects from checkout do not grant access. The webhook retrieves current subscription state from Stripe and deduplicates events. `active` and `trialing` subscriptions to the configured price receive Pro. Free/Pro form and monthly submission limits are configurable in `.env.example`. Limits are checked under a database lock so concurrent requests cannot exceed them. Form limits count live and draft forms; monthly limits use UTC and count accepted submissions even after deletion. At the submission limit the endpoint returns HTTP 429 without accepting the enquiry, so connected websites must preserve visitor input and show the failure. Confirm your limits and existing customer usage before enabling billing. Archiving a form frees a form slot; historical data remains accessible.
+1. Create a test-mode product in the Dodo dashboard for US$10 billed every month. Use no trial or metered charges. Check that the subscription duration permits recurring renewals and that the price displays as expected at checkout.
+2. Set `DODO_PAYMENTS_API_KEY`, `DODO_PAYMENTS_WEBHOOK_KEY`, `DODO_PRO_PRODUCT_ID`, `DODO_PAYMENTS_ENVIRONMENT=test_mode`, and `BILLING_ENABLED=true`. Configure the Dodo customer portal. Send `payment.succeeded` and all `subscription.*` events to `/api/billing/dodo/webhook`.
+3. Use a Dodo test card to verify the first payment, activation, a webhook retry, and cancellation through the portal. Confirm the checkout session ID and workspace metadata arrive on the first payment. The app checks the base price, monthly frequency, and trial settings before it creates checkout.
+4. Set up the live product, API key, and webhook separately. Set `DODO_PAYMENTS_ENVIRONMENT=live_mode` after those resources are ready. Keep test billing records out of the live database.
+
+Only verified workspace owners can open checkout or the portal. Free includes 100 accepted enquiries per workspace per UTC calendar month; Pro has unlimited enquiries and no form limit. Checkout is optional and usage never triggers a charge. Signed Dodo payment and subscription webhooks are deduplicated and reconciled with the current payment and subscription from Dodo. Checkout redirects never grant access. The count is reserved under a workspace lock and is not reduced when an enquiry is deleted. At the Free limit the submission endpoint returns HTTP 429 without accepting the enquiry, so connected websites must preserve visitor input and show the failure. Check existing workspace usage before enabling billing.
+
+Keep `STRIPE_SECRET_KEY`, `STRIPE_PRO_PRICE_ID`, and `STRIPE_WEBHOOK_SECRET` configured for existing Stripe subscribers. Keep `/api/billing/webhook` subscribed to `customer.subscription.created`, `customer.subscription.updated`, and `customer.subscription.deleted`, and keep the Stripe portal enabled. Existing Stripe subscribers manage their subscription in Stripe. Dodo checkout is blocked while a Stripe subscription or unresolved Stripe checkout remains. When only Stripe is configured, the existing configurable form and submission limits continue to apply.
 
 ## Security and Deployment
 
 Public requests have byte limits and PostgreSQL-backed atomic throttling, including sign-in, registration, recovery, and submissions. Forwarded IP headers are ignored by default. Only set `TRUSTED_IP_HEADER` to a header your trusted proxy overwrites, and prevent direct access that bypasses the proxy. Without it, traffic shares an IP bucket. Keep edge/WAF protection for volume attacks; database throttling cannot protect the application before a request reaches it.
 
-Deploy behind HTTPS with a strong `NEXTAUTH_SECRET`, run `pnpm build` (which applies database migrations) before starting the updated application, and configure the delivery schedule. Migrations preserve existing responses and backfill their original form schemas. Database backups, restore drills, error monitoring, email-domain verification, and Stripe account settings are deployment responsibilities; they are not configured by a code checkout. Do not expose the development PostgreSQL container to the internet.
+Deploy behind HTTPS with a strong `NEXTAUTH_SECRET`, run `pnpm build` (which applies database migrations) before starting the updated application, and configure the delivery schedule. Migrations preserve existing responses and backfill their original form schemas. Database backups, restore drills, error monitoring, email-domain verification, and payment provider settings are deployment responsibilities; they are not configured by a code checkout. Do not expose the development PostgreSQL container to the internet.
 
 ## Local Workflow Verification
 

@@ -69,10 +69,10 @@ try {
   }
   console.log("PASS guest authentication pages and signed-in dashboard redirects");
   const key = createFormKey();
-  const schema = { version: 1, fields: [{ id: "name", label: "Original name", type: "text", required: true }, { id: "email", label: "Email", type: "email", required: true }, { id: "message", label: "Message", type: "textarea", required: true, maxLength: 1000 }] };
+  const schema = { version: 1, fields: [{ id: "name", label: "Original name", type: "text", required: true }, { id: "email", label: "Email", type: "email", required: true }, { id: "message", label: "Message", type: "textarea", required: true, maxLength: 1000 }, { id: "topic", label: "Original topic", type: "text", required: false }] };
   const form = await db.form.create({ data: { name: "Integration enquiries", slug: `integration-${suffix}`, organizationId: owner.organizationId, schema, keyHash: key.hash, keyPrefix: key.prefix, notificationEmails: [owner.user.email], allowedOrigins: ["https://allowed.example"] } });
   const submit = (data: unknown, origin = "https://allowed.example", formKey = key.key) => fetch(`${base}/api/v1/forms/${form.slug}/submissions`, { method: "POST", headers: { Origin: origin, "X-Form-Key": formKey, "Content-Type": "application/json" }, body: JSON.stringify(data) });
-  const payload = { name: "Test enquiry", email: "lead@example.test", message: " =HYPERLINK(\"example\")" };
+  const payload = { name: "Test enquiry", email: "lead@example.test", message: " =HYPERLINK(\"example\")", topic: "New installation" };
   assert.equal((await submit(payload, "https://evil.example")).status, 403);
   assert.equal((await submit(payload, undefined, "invalid")).status, 404);
   assert.equal((await submit({ ...payload, email: "bad" })).status, 422);
@@ -189,7 +189,10 @@ try {
   console.log("PASS atomic activity history, contact timestamps, tenant-scoped reports and audit permissions");
 
   await db.form.update({ where: { id: form.id }, data: { schema: { version: 1, fields: [{ id: "company", label: "Company", type: "text", required: true }] }, schemaVersion: { increment: 1 } } });
-  const oldDetail = await ownerClient.fetch(`/submissions/${lead.id}`); assert.equal(oldDetail.status, 200); assert.ok((await oldDetail.text()).includes("Original name"));
+  const oldDetail = await ownerClient.fetch(`/submissions/${lead.id}`);
+  assert.equal(oldDetail.status, 200);
+  const oldDetailBody = await oldDetail.text();
+  assert.ok(oldDetailBody.includes("Test enquiry") && oldDetailBody.includes("Original topic") && oldDetailBody.includes("New installation"));
   const formPage = await ownerClient.fetch(`/forms/${form.id}`); const formBody = await formPage.text(); assert.ok(formBody.includes("Original name") && formBody.includes("Test enquiry"));
   const dashboard = await ownerClient.fetch("/dashboard"); assert.ok((await dashboard.text()).includes(`/submissions/${lead.id}`));
   const deniedDetail = await outsiderClient.fetch(`/submissions/${lead.id}`);

@@ -34,12 +34,19 @@ try {
         ('object-contact', '{"email":{"address":"one@example.test"}}', 'legacy-form', '{"version":1,"fields":[{"id":"email","label":"Email","type":"email","required":false}]}'),
         ('first-contact', '{"one":"FIRST@Example.Test","two":"second@example.test"}', 'legacy-form', '{"version":1,"fields":[{"id":"one","label":"First email","type":"email","required":false},{"id":"two","label":"Second email","type":"email","required":false}]}');
     `);
+    if (name.endsWith("_dodo_billing")) {
+      sql(`UPDATE "Organization" SET plan='PRO', "stripeCustomerId"='legacy-customer',
+        "stripeSubscriptionId"='legacy-subscription' WHERE id='legacy-org'`);
+    }
     apply(name);
   });
   assert.equal(sql(`SELECT data->>'name' FROM "Submission" WHERE id='legacy-enquiry'`).trim(), "Preserved enquiry");
   assert.equal(sql(`SELECT "schemaSnapshot"->'fields'->0->>'label' FROM "Submission" WHERE id='legacy-enquiry'`).trim(), "Original name");
   assert.equal(sql(`SELECT status FROM "Submission" WHERE id='legacy-enquiry'`).trim(), "NEW");
   assert.equal(sql(`SELECT "monthlySubmissions" FROM "Organization" WHERE id='legacy-org'`).trim(), "1");
+  assert.equal(sql(`SELECT plan='PRO' AND "stripeCustomerId"='legacy-customer'
+    AND "stripeSubscriptionId"='legacy-subscription' AND "dodoSubscriptionId" IS NULL
+    FROM "Organization" WHERE id='legacy-org'`).trim(), "t");
   assert.equal(sql(`SELECT 'SKIPPED'::"DeliveryStatus"`).trim(), "SKIPPED");
   assert.equal(sql(`SELECT "firstContactedAt" IS NULL AND attribution IS NULL FROM "Submission" WHERE id='legacy-enquiry'`).trim(), "t");
   assert.equal(sql(`SELECT "assignmentMode" = 'NONE' AND "unassignedAlertMinutes" IS NULL AND "connectionCheckedAt" IS NULL FROM "Form" WHERE id='legacy-form'`).trim(), "t");

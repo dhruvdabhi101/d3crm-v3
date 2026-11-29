@@ -1,8 +1,19 @@
 import type { Organization, Prisma } from "@prisma/client";
 import { appUrl, RequestError, safeEqual, webhookSignature } from "./security.ts";
 
-export function billingConfigured() {
+export function stripeConfigured() {
   return process.env.BILLING_ENABLED === "true" && Boolean(process.env.STRIPE_SECRET_KEY && process.env.STRIPE_WEBHOOK_SECRET && process.env.STRIPE_PRO_PRICE_ID);
+}
+
+export function dodoConfigured() {
+  return process.env.BILLING_ENABLED === "true" && Boolean(process.env.DODO_PAYMENTS_API_KEY && process.env.DODO_PAYMENTS_WEBHOOK_KEY && process.env.DODO_PRO_PRODUCT_ID);
+}
+
+export function billingConfigured() { return dodoConfigured() || stripeConfigured(); }
+
+export async function lockWorkspaceBilling(tx: Prisma.TransactionClient, organizationId: string) {
+  const key = `workspace-billing:${organizationId}`;
+  await tx.$queryRaw`SELECT 1 FROM pg_advisory_xact_lock(hashtextextended(${key}, 0))`;
 }
 
 function positiveLimit(value: string | undefined, fallback: number) {
@@ -10,13 +21,19 @@ function positiveLimit(value: string | undefined, fallback: number) {
 }
 
 export function planLimits(plan: "FREE" | "PRO") {
+  if (dodoConfigured()) return { forms: Infinity, submissions: plan === "PRO" ? Infinity : 100 };
   return plan === "PRO" ? { forms: positiveLimit(process.env.PRO_FORM_LIMIT, 50), submissions: positiveLimit(process.env.PRO_SUBMISSION_LIMIT, 5000) } : { forms: positiveLimit(process.env.FREE_FORM_LIMIT, 3), submissions: positiveLimit(process.env.FREE_SUBMISSION_LIMIT, 100) };
 }
 
 export function monthStart() { const now = new Date(); return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)); }
 
+export function usageSummary(organization: Pick<Organization, "plan" | "usageMonth" | "monthlySubmissions">) {
+  const start = monthStart();
+  return { count: organization.usageMonth >= start ? organization.monthlySubmissions : 0, limit: billingConfigured() ? planLimits(organization.plan).submissions : Infinity, resetsAt: new Date(Date.UTC(start.getUTCFullYear(), start.getUTCMonth() + 1, 1)) };
+}
+
 export async function checkQuota(tx: Prisma.TransactionClient, organizationId: string, kind: "forms" | "submissions") {
-  if (kind === "forms" && !billingConfigured()) return;
+  if (kind === "forms" && (!billingConfigured() || dodoConfigured())) return;
   const organizations = await tx.$queryRaw<Organization[]>`SELECT * FROM "Organization" WHERE id = ${organizationId} FOR UPDATE`;
   const organization = organizations[0];
   if (!organization) throw new Error("Workspace not found.");
