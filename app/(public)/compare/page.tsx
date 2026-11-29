@@ -2,7 +2,7 @@ import Link from "next/link";
 import { breadcrumb, jsonLd, publicMetadata, siteUrl } from "@/lib/site/seo";
 
 const title = "d3CRM vs Formspree and other contact form backends";
-const description = "How d3CRM compares with form backends like Formspree, Getform, Basin, and Web3Forms, hosted form builders, and full CRMs when your team needs to follow up on website enquiries.";
+const description = "Compare d3CRM with Formspree, Getform, Basin, Web3Forms, hosted form builders, and full CRMs for following up on website enquiries.";
 
 export const metadata = publicMetadata(title, description, "/compare");
 
