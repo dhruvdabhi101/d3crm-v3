@@ -192,7 +192,7 @@ Webhook destinations must be public HTTPS hostnames on port 443 and have public 
 
 ## Subscription Billing
 
-Billing is inactive by default. Use an isolated database and Dodo test mode while setting up checkout.
+Billing is inactive by default. Use an isolated database and Dodo test mode while setting up checkout. If you need to test on the production host, create a dedicated QA workspace and set `DODO_TEST_WORKSPACE_ID` to its ID. Only that workspace can open test checkout, receive Dodo subscription updates, or reach the test quota. Stripe actions and webhooks are paused for that test stage, so use a separate environment if the host already serves Stripe subscribers. Remove the test workspace before switching to live mode.
 
 1. Create a test-mode product in the Dodo dashboard for US$10 billed every month. Use no trial or metered charges. Check that the subscription duration permits recurring renewals and that the price displays as expected at checkout.
 2. Set `DODO_PAYMENTS_API_KEY`, `DODO_PAYMENTS_WEBHOOK_KEY`, `DODO_PRO_PRODUCT_ID`, `DODO_PAYMENTS_ENVIRONMENT=test_mode`, and `BILLING_ENABLED=true`. Configure the Dodo customer portal. Send `payment.succeeded` and all `subscription.*` events to `/api/billing/dodo/webhook`.

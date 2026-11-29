@@ -19,7 +19,7 @@ async function verifyBillingOwner(tx: Prisma.TransactionClient, organizationId: 
 
 export async function openBilling(_state: { error?: string }, formData: FormData): Promise<{ error?: string }> {
   const { organization, user } = await requireRole(Role.OWNER);
-  if (!billingConfigured()) return { error: "Subscription billing is unavailable. Contact the administrator." };
+  if (!billingConfigured(organization.id)) return { error: "Subscription billing is unavailable. Contact the administrator." };
   if (!user.emailVerifiedAt) return { error: "Verify your email before opening billing." };
   let url;
   try {
@@ -32,10 +32,10 @@ export async function openBilling(_state: { error?: string }, formData: FormData
       const current = await tx.organization.findUniqueOrThrow({ where: { id: organization.id } });
       await verifyBillingOwner(tx, organization.id, user.id);
       if (current.stripeSubscriptionId && !stripeConfigured()) throw new RequestError("Your existing subscription is managed through Stripe. Contact support to manage it.", 409);
-      if ((current.dodoSubscriptionId || current.dodoCheckoutId) && !dodoConfigured()) {
+      if ((current.dodoSubscriptionId || current.dodoCheckoutId) && !dodoConfigured(organization.id)) {
         throw new RequestError("Your Dodo billing account is unavailable. Contact support for help.", 503);
       }
-      if (dodoConfigured() && !current.stripeSubscriptionId) {
+      if (dodoConfigured(organization.id) && !current.stripeSubscriptionId) {
         if (current.stripeCheckoutId) {
           if (!stripeConfigured()) throw new RequestError("Your previous checkout must be resolved before starting a new one. Contact support.", 409);
           const previous = await stripeRequest<{ status: string; subscription: string | null }>(`checkout/sessions/${encodeURIComponent(current.stripeCheckoutId)}`);

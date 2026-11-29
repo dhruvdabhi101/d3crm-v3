@@ -1,12 +1,12 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { db } from "@/lib/db";
-import { dodoConfigured, lockWorkspaceBilling } from "@/lib/billing";
+import { dodoConfigured, dodoWebhookConfigured, lockWorkspaceBilling } from "@/lib/billing";
 import { dodoClient, dodoSubscriptionUpdate } from "@/lib/dodo-billing";
 import { readText, RequestError } from "@/lib/security";
 
 export async function POST(request: Request) {
-  if (!dodoConfigured()) return NextResponse.json({ error: "Billing is unavailable." }, { status: 503 });
+  if (!dodoWebhookConfigured()) return NextResponse.json({ error: "Billing is unavailable." }, { status: 503 });
   let raw: string;
   try { raw = await readText(request, 256 * 1024); } catch (error) {
     if (error instanceof RequestError) return NextResponse.json({ error: error.message }, { status: error.status });
@@ -45,6 +45,8 @@ export async function POST(request: Request) {
     if (!associated) return NextResponse.json({ received: true });
     organizationId = associated.id;
   } else return NextResponse.json({ received: true });
+
+  if (!dodoConfigured(organizationId)) return NextResponse.json({ received: true });
 
   await db.$transaction(async tx => {
     await lockWorkspaceBilling(tx, organizationId);

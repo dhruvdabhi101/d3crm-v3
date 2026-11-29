@@ -26,7 +26,7 @@ export default async function SettingsPage() {
   const invitations = isOwner ? await db.invitation.findMany({ where: { organizationId: organization.id, expiresAt: { gt: new Date() } }, orderBy: { expiresAt: "asc" } }) : [];
   const formUsage = await db.form.count({ where: { organizationId: organization.id, status: { not: "ARCHIVED" } } });
   const usage = usageSummary(organization);
-  const limits = planLimits(organization.plan);
+  const limits = planLimits(organization.plan, organization.id);
   return <div className="page page-narrow"><PageHeader title="Settings" action={<Button asChild variant="outline"><Link className="button button-secondary" href="/templates"><Mail size={16} />Reply templates</Link></Button>} />
     <Card className="panel form-section"><div className="section-heading"><div><h2>Organization</h2></div></div><OrganizationNameForm name={organization.name} canAdmin={canAdmin} /></Card>
     <Card className="panel form-section"><div className="section-heading"><div><h2>Members</h2><p>Viewers can read and export only.</p></div></div><div className="member-list">{members.map((item) => <div className="member-row" key={item.id}><span className="avatar">{item.user.name.slice(0, 1).toUpperCase()}</span><span><strong>{item.user.name}</strong><small>{item.user.email}</small></span><em>{item.role.toLowerCase()}</em></div>)}</div>{isOwner && <><InviteMemberForm />{invitations.length > 0 && <div className="pending-invitations">{invitations.map(invitation => <div key={invitation.id}><span>{invitation.email}<small>{invitation.role.toLowerCase()} · Pending</small></span><form action={cancelInvitation}><input type="hidden" name="id" value={invitation.id} /><Tooltip><TooltipTrigger asChild><Button variant="ghost" size="icon" className="icon-button" aria-label={`Cancel invitation for ${invitation.email}`}><X size={16} /></Button></TooltipTrigger><TooltipContent>{"Cancel invitation"}</TooltipContent></Tooltip></form></div>)}</div>}<AddMemberForm /><RemoveMemberForm members={members.filter(item => item.id !== membership.id).map(item => ({ id: item.id, name: item.user.name }))} /><TransferOwnershipForm members={members.filter((item) => item.id !== membership.id).map((item) => ({ id: item.id, name: item.user.name, email: item.user.email }))} /></>}</Card>
@@ -35,14 +35,14 @@ export default async function SettingsPage() {
       <div className="section-heading">
         <div>
           <h2>Subscription</h2>
-          <p>{billingConfigured() ? `${organization.plan === "PRO" ? "Pro" : "Free"} plan${organization.subscriptionStatus ? ` · ${organization.subscriptionStatus}` : ""}` : "Billing is not enabled for this workspace."}</p>
+          <p>{billingConfigured(organization.id) ? `${organization.plan === "PRO" ? "Pro" : "Free"} plan${organization.subscriptionStatus ? ` · ${organization.subscriptionStatus}` : ""}` : "Billing is not enabled for this workspace."}</p>
         </div>
       </div>
       <div className="connection-form">
-        <p>{formUsage}{Number.isFinite(limits.forms) && billingConfigured() ? ` / ${limits.forms}` : ""} active forms · {usage.count}{Number.isFinite(usage.limit) ? ` / ${usage.limit}` : ""} enquiries this month (UTC)</p>
-        {dodoConfigured() && !organization.stripeSubscriptionId && <p>Free includes 100 enquiries each UTC calendar month. Pro is $10 USD per month for unlimited enquiries. You are charged only if you choose to upgrade.</p>}
-        {dodoConfigured() && organization.dodoCheckoutId && !organization.dodoSubscriptionId && <p>After checkout, your plan updates when your payment is confirmed.</p>}
-        {billingConfigured() && isOwner && (
+        <p>{formUsage}{Number.isFinite(limits.forms) && billingConfigured(organization.id) ? ` / ${limits.forms}` : ""} active forms · {usage.count}{Number.isFinite(usage.limit) ? ` / ${usage.limit}` : ""} enquiries this month (UTC)</p>
+        {dodoConfigured(organization.id) && !organization.stripeSubscriptionId && <p>Free includes 100 enquiries each UTC calendar month. Pro is $10 USD per month for unlimited enquiries. You are charged only if you choose to upgrade.</p>}
+        {dodoConfigured(organization.id) && organization.dodoCheckoutId && !organization.dodoSubscriptionId && <p>After checkout, your plan updates when your payment is confirmed.</p>}
+        {billingConfigured(organization.id) && isOwner && (
           <BillingControls
             workspaceId={organization.id}
             portal={Boolean(organization.stripeSubscriptionId || (organization.dodoSubscriptionId && !dodoTerminal(organization.subscriptionStatus)))}
