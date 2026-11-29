@@ -2,6 +2,7 @@ import { cleanUpAttachments } from "@/lib/r2-attachments";
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { mailConfigured, mailJob, processDeliveries } from "@/lib/deliveries";
+import { RETENTION_DAYS, retentionCutoff } from "@/lib/privacy";
 import { appUrl, safeEqual } from "@/lib/security";
 import { queueUnassignedAlerts } from "@/lib/assignment";
 
@@ -27,6 +28,12 @@ export async function POST(request: Request) {
   await db.accountToken.deleteMany({ where: { expiresAt: { lt: new Date() } } });
   await db.invitation.deleteMany({ where: { expiresAt: { lt: new Date() } } });
   await db.outboundDelivery.deleteMany({ where: { status: { in: ["SENT", "SKIPPED"] }, createdAt: { lt: new Date(Date.now() - 30 * 86400_000) } } });
+  // Retention (docs/data-map.md): failed delivery payloads can hold full enquiry
+  // content, so redact them after the debugging window and drop the rows later.
+  await db.outboundDelivery.updateMany({ where: { status: "FAILED", createdAt: { lt: retentionCutoff(RETENTION_DAYS.failedDeliveryPayload) } }, data: { payload: {} } });
+  await db.outboundDelivery.deleteMany({ where: { status: "FAILED", createdAt: { lt: retentionCutoff(RETENTION_DAYS.failedDeliveryRow) } } });
+  // Resolved privacy requests are kept for a year as evidence, then removed.
+  await db.privacyRequest.deleteMany({ where: { status: "RESOLVED", resolvedAt: { lt: retentionCutoff(RETENTION_DAYS.resolvedRequest) } } });
   try { await cleanUpAttachments(); }
   catch (error) { console.error("Submission attachment cleanup failed", { error }); }
   return NextResponse.json(result, { headers: { "Cache-Control": "no-store" } });
