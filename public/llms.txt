@@ -11,6 +11,10 @@
 - [Connect website forms](/guides/connect-website-forms): Field matching, origins, test mode, and live mode.
 - [Manage client enquiries](/guides/manage-client-enquiries): Separate workspaces, roles, routing, and handover.
 - [Follow up on website leads](/guides/follow-up-website-leads): Statuses, assignments, drafts, and the UTC agenda.
+- [Troubleshoot missing form emails](/guides/contact-form-emails-not-arriving): Separate form submission from notification delivery.
+- [Move spreadsheet lead tracking to an inbox](/guides/website-leads-spreadsheet-to-inbox): Assign enquiries and record next actions.
+- [Reduce contact form spam](/guides/reduce-contact-form-spam): Review spam and test form safeguards.
+- [Track enquiry sources](/guides/track-website-enquiry-sources): Tag links and interpret submitted enquiry context.
 - [Free tools](/tools): Browser-only tools with no account requirement.
 - [Campaign URL builder](/tools/campaign-url-builder): Create UTM-tagged links; does not install analytics.
 - [Form launch checklist](/tools/form-launch-checklist): Review, copy, or print launch checks; does not inspect websites.
