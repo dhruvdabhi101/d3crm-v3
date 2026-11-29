@@ -26,7 +26,7 @@ test("campaign links replace stale tags, preserve URL context, and encode values
 test("public discovery lists real pages and excludes private routes", () => {
   assert.equal(new Set(publicPaths).size, publicPaths.length);
   for (const path of publicPaths) {
-    const file = path.startsWith("/guides/") ? "app/(public)/guides/[slug]/page.tsx" : ["/", "/demo"].includes(path) ? `app${path === "/" ? "" : path}/page.tsx` : `app/(public)${path}/page.tsx`;
+    const file = path.startsWith("/guides/") ? "app/(public)/guides/[slug]/page.tsx" : path.startsWith("/blog/") ? "app/(public)/blog/[slug]/page.tsx" : ["/", "/demo"].includes(path) ? `app${path === "/" ? "" : path}/page.tsx` : `app/(public)${path}/page.tsx`;
     assert.ok(existsSync(file), path);
     assert.ok(readFileSync("public/llms.txt", "utf8").includes(`](${path})`), path);
   }

@@ -1,3 +1,5 @@
+import { blogPaths } from "./blog.ts";
+
 export const guides = [
   {
     slug: "connect-website-forms", title: "How to connect website contact forms to d3CRM",
@@ -51,7 +53,7 @@ export const guides = [
     related: "connect-website-forms",
   },
   {
-    slug: "website-leads-spreadsheet-to-inbox", title: "Move website lead tracking from a spreadsheet to a shared inbox",
+    slug: "website-leads-spreadsheet-to-inbox", title: "Move website leads from a spreadsheet to a shared inbox",
     description: "Set up a simple process for assigning website enquiries, recording contact, and keeping follow-ups visible to your team.",
     intro: "A spreadsheet can capture a list of enquiries, but a team also needs to know who will respond and what happens next. Start with a small process before moving your website form.",
     sections: [
@@ -88,4 +90,4 @@ export const guides = [
   },
 ] as const;
 
-export const publicPaths = ["/", "/demo", "/features", "/compare", "/guides", ...guides.map(guide => `/guides/${guide.slug}`), "/tools", "/tools/campaign-url-builder", "/tools/form-launch-checklist", "/privacy", "/terms", "/data-processing", "/account-data-notice"];
+export const publicPaths = ["/", "/demo", "/features", "/compare", "/guides", ...guides.map(guide => `/guides/${guide.slug}`), ...blogPaths, "/tools", "/tools/campaign-url-builder", "/tools/form-launch-checklist", "/privacy", "/terms", "/data-processing", "/account-data-notice"];
