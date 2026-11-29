@@ -50,6 +50,6 @@ export default async function SettingsPage() {
         )}
       </div>
     </Card>
-    <Card className="panel form-section"><div className="section-heading"><div><h2>Privacy and legal</h2><p>Read the <Link href="/privacy">Privacy Policy</Link>, <Link href="/terms">Terms of Service</Link>, and <Link href="/data-processing">Data Processing Agreement</Link>. To request access, correction, deletion, account closure, or withdrawal of account consent, use the <Link href="/privacy#contact">privacy contact</Link>.</p></div></div></Card>
+    <Card className="panel form-section"><div className="section-heading"><div><h2>Privacy and legal</h2><p>Review your consent, withdraw it, download your account data, or file a privacy request in <Link href="/settings/privacy">Privacy settings</Link>. Read the <Link href="/privacy">Privacy Policy</Link>, <Link href="/terms">Terms of Service</Link>, and <Link href="/data-processing">Data Processing Agreement</Link>.</p></div></div></Card>
   </div>;
 }

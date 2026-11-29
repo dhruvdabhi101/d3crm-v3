@@ -25,13 +25,13 @@ export async function getCurrentContext() {
   const organizationId = (await cookies()).get("d3crm-organization")?.value;
   let membership = await db.organizationMember.findFirst({
     where: { userId: session.user.id, ...(organizationId ? { organizationId } : {}) },
-    include: { organization: true, user: { select: { id: true, name: true, email: true, emailVerifiedAt: true } } },
+    include: { organization: true, user: { select: { id: true, name: true, email: true, emailVerifiedAt: true, termsAcceptedAt: true, termsVersion: true, accountConsentAt: true, accountNoticeVersion: true } } },
     orderBy: { createdAt: "asc" },
   });
   if (!membership && organizationId) {
     membership = await db.organizationMember.findFirst({
       where: { userId: session.user.id },
-      include: { organization: true, user: { select: { id: true, name: true, email: true, emailVerifiedAt: true } } },
+      include: { organization: true, user: { select: { id: true, name: true, email: true, emailVerifiedAt: true, termsAcceptedAt: true, termsVersion: true, accountConsentAt: true, accountNoticeVersion: true } } },
       orderBy: { createdAt: "asc" },
     });
   }

@@ -12,6 +12,7 @@
     "test": "node --test --experimental-strip-types 'lib/**/*.test.ts'",
     "test:integration": "node --env-file=.env.test --experimental-strip-types scripts/integration.test.ts",
     "test:migrations": "node --experimental-strip-types scripts/migration.test.ts",
+    "privacy:requests": "node --experimental-strip-types --env-file=.env scripts/privacy-requests.ts",
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate dev",
     "db:deploy": "prisma migrate deploy",
