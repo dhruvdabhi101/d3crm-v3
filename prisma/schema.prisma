@@ -18,6 +18,10 @@ model User {
   termsVersion        String?
   accountConsentAt    DateTime?
   accountNoticeVersion String?
+  nomineeName         String?
+  nomineeEmail        String?
+  nomineeRelationship String?
+  nominatedAt         DateTime?
   createdAt           DateTime             @default(now())
   updatedAt           DateTime             @updatedAt
   memberships         OrganizationMember[]
@@ -26,6 +30,8 @@ model User {
   notes               SubmissionNote[]
   activities          Activity[]
   inboxViews          SavedInboxView[]
+  consentRecords      ConsentRecord[]
+  privacyRequests     PrivacyRequest[]
 }
 
 model Organization {
@@ -310,4 +316,62 @@ enum AssignmentMode {
   NONE
   DEFAULT
   ROUND_ROBIN
+}
+
+// Append-only evidence of terms acceptance and account-data consent (DPDP Section 6(5)).
+// Never updated in place; corrections are new rows. Deletes cascade with the user account.
+model ConsentRecord {
+  id            String         @id @default(cuid())
+  userId        String
+  purpose       ConsentPurpose
+  action        ConsentAction
+  noticeVersion String
+  channel       String
+  ipHash        String?
+  userAgent     String?
+  createdAt     DateTime       @default(now())
+  user          User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+}
+
+enum ConsentPurpose {
+  TERMS
+  ACCOUNT
+}
+
+enum ConsentAction {
+  GRANT
+  WITHDRAW
+}
+
+// Register of data-principal requests handled by the operator (DPDP Sections 11-14, Rule 14).
+model PrivacyRequest {
+  id         String                @id @default(cuid())
+  userId     String
+  kind       PrivacyRequestKind
+  status     PrivacyRequestStatus  @default(OPEN)
+  details    Json                  @default("{}") @db.JsonB
+  dueAt      DateTime
+  resolvedAt DateTime?
+  createdAt  DateTime              @default(now())
+  updatedAt  DateTime              @updatedAt
+  user       User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@index([status, dueAt])
+}
+
+enum PrivacyRequestKind {
+  ACCESS
+  CORRECTION
+  ERASURE
+  WITHDRAWAL
+  NOMINATION
+  GRIEVANCE
+}
+
+enum PrivacyRequestStatus {
+  OPEN
+  RESOLVED
 }

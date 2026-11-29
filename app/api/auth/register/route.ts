@@ -1,10 +1,11 @@
 import { hash } from "bcryptjs";
-import { Prisma } from "@prisma/client";
+import { ConsentAction, ConsentPurpose, Prisma } from "@prisma/client";
 import { after, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { toSlug } from "@/lib/slug";
 import { queueAccountToken } from "@/lib/account";
 import { mailConfigured, processDeliveries } from "@/lib/deliveries";
+import { hashIp } from "@/lib/keys";
 import { rateLimit } from "@/lib/rate-limit";
 import { readJson, requestIp, requireSameOrigin, RequestError } from "@/lib/security";
 import { registrationSchema } from "@/lib/registration";
@@ -12,10 +13,12 @@ import { legalProfile } from "@/lib/legal-contact";
 
 export async function POST(request: Request) {
   let body;
+  const ip = requestIp(request.headers);
+  const userAgent = request.headers.get("user-agent")?.slice(0, 500) ?? null;
   try {
     requireSameOrigin(request);
     if (process.env.NODE_ENV === "production" && !legalProfile()) throw new RequestError("New registrations are temporarily unavailable. Please try again later.", 503);
-    await rateLimit("register-ip", requestIp(request.headers), 10, 3600);
+    await rateLimit("register-ip", ip, 10, 3600);
     body = await readJson(request, 8192);
     if (process.env.NODE_ENV === "production" && !mailConfigured()) throw new RequestError("Account email delivery is not configured.", 503);
   } catch (error) {
@@ -48,6 +51,13 @@ export async function POST(request: Request) {
             role: "OWNER",
             organization: { create: { name: parsed.data.organization, slug: organizationSlug } },
           },
+        },
+        consentRecords: {
+          // Append-only DPDP Section 6(5) evidence: hashed IP and truncated device hint, never raw values.
+          createMany: { data: [
+            { purpose: ConsentPurpose.TERMS, action: ConsentAction.GRANT, noticeVersion: parsed.data.legalVersion, channel: "signup", ipHash: ip === "unknown" ? null : hashIp(ip), userAgent },
+            { purpose: ConsentPurpose.ACCOUNT, action: ConsentAction.GRANT, noticeVersion: parsed.data.legalVersion, channel: "signup", ipHash: ip === "unknown" ? null : hashIp(ip), userAgent },
+          ] },
         },
       },
     });
