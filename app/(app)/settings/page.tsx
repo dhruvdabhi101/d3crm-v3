@@ -31,6 +31,17 @@ export default async function SettingsPage() {
     <Card className="panel form-section"><div className="section-heading"><div><h2>Organization</h2></div></div><OrganizationNameForm name={organization.name} canAdmin={canAdmin} /></Card>
     <Card className="panel form-section"><div className="section-heading"><div><h2>Members</h2><p>Viewers can read and export only.</p></div></div><div className="member-list">{members.map((item) => <div className="member-row" key={item.id}><span className="avatar">{item.user.name.slice(0, 1).toUpperCase()}</span><span><strong>{item.user.name}</strong><small>{item.user.email}</small></span><em>{item.role.toLowerCase()}</em></div>)}</div>{isOwner && <><InviteMemberForm />{invitations.length > 0 && <div className="pending-invitations">{invitations.map(invitation => <div key={invitation.id}><span>{invitation.email}<small>{invitation.role.toLowerCase()} · Pending</small></span><form action={cancelInvitation}><input type="hidden" name="id" value={invitation.id} /><Tooltip><TooltipTrigger asChild><Button variant="ghost" size="icon" className="icon-button" aria-label={`Cancel invitation for ${invitation.email}`}><X size={16} /></Button></TooltipTrigger><TooltipContent>{"Cancel invitation"}</TooltipContent></Tooltip></form></div>)}</div>}<AddMemberForm /><RemoveMemberForm members={members.filter(item => item.id !== membership.id).map(item => ({ id: item.id, name: item.user.name }))} /><TransferOwnershipForm members={members.filter((item) => item.id !== membership.id).map((item) => ({ id: item.id, name: item.user.name, email: item.user.email }))} /></>}</Card>
     <Card className="panel form-section"><div className="section-heading"><div><h2>Account</h2><p>{user.email}</p></div></div><div className="connection-form">{user.emailVerifiedAt ? <Alert className="form-success"><AlertDescription>Email verified</AlertDescription></Alert> : <AccountForm action="verification-request" />}</div></Card>
+    <Card className="panel form-section">
+      <div className="section-heading">
+        <div>
+          <h2>AI connections</h2>
+          <p>Connect an AI app to view or manage forms in this workspace.</p>
+        </div>
+      </div>
+      <div className="connection-form">
+        <Link className="text-link" href="/settings/mcp">Manage AI connections</Link>
+      </div>
+    </Card>
     <Card id="subscription" className="panel form-section">
       <div className="section-heading">
         <div>

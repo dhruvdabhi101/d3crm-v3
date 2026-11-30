@@ -100,8 +100,41 @@ model OrganizationMember {
   user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 
+  mcpConnections McpConnection[]
+
   @@unique([userId, organizationId])
   @@index([organizationId, role])
+}
+
+model McpClient {
+  id             String   @id
+  name           String
+  redirectUris   String[]
+  authMethod     String
+  secretHash     String?
+  connections    McpConnection[]
+}
+
+model McpConnection {
+  id             String             @id @default(cuid())
+  membershipId   String
+  membership     OrganizationMember @relation(fields: [membershipId], references: [id], onDelete: Cascade)
+  clientId       String
+  client         McpClient          @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  sessionVersion Int
+  resource       String
+  canManage      Boolean
+  redirectUri    String
+  challenge      String
+  codeHash       String?            @unique
+  accessHash     String?            @unique
+  accessUntil    DateTime?
+  refreshHash    String?            @unique
+  expiresAt      DateTime
+  createdAt      DateTime           @default(now())
+
+  @@index([membershipId, expiresAt])
+  @@index([expiresAt])
 }
 
 model Form {

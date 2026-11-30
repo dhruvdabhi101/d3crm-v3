@@ -26,6 +26,7 @@ export async function POST(request: Request) {
   const result = await processDeliveries();
   await db.rateLimit.deleteMany({ where: { expiresAt: { lt: new Date() } } });
   await db.accountToken.deleteMany({ where: { expiresAt: { lt: new Date() } } });
+  await db.mcpConnection.deleteMany({ where: { expiresAt: { lt: new Date() } } });
   await db.invitation.deleteMany({ where: { expiresAt: { lt: new Date() } } });
   await db.outboundDelivery.deleteMany({ where: { status: { in: ["SENT", "SKIPPED"] }, createdAt: { lt: new Date(Date.now() - 30 * 86400_000) } } });
   // Retention (docs/data-map.md): failed delivery payloads can hold full enquiry

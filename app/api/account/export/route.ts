@@ -12,7 +12,7 @@ export async function GET() {
     const { user } = await getCurrentContext();
     await rateLimit("account-export", user.id, 3, 3600);
     const profile = legalProfile();
-    const [account, memberships, consentRecords, requests, activities, savedViews] = await Promise.all([
+    const [account, memberships, consentRecords, requests, activities, savedViews, aiConnections] = await Promise.all([
       db.user.findUnique({
         where: { id: user.id },
         select: { id: true, name: true, email: true, emailVerifiedAt: true, termsAcceptedAt: true, termsVersion: true, accountConsentAt: true, accountNoticeVersion: true, nomineeName: true, nomineeEmail: true, nomineeRelationship: true, nominatedAt: true, createdAt: true },
@@ -22,6 +22,16 @@ export async function GET() {
       db.privacyRequest.findMany({ where: { userId: user.id }, orderBy: { createdAt: "desc" }, take: 50 }),
       db.activity.findMany({ where: { actorId: user.id }, orderBy: { createdAt: "desc" }, take: 200, select: { action: true, createdAt: true } }),
       db.savedInboxView.findMany({ where: { userId: user.id }, select: { name: true, createdAt: true } }),
+      db.mcpConnection.findMany({
+        where: { membership: { userId: user.id } },
+        select: {
+          client: { select: { name: true } },
+          membership: { select: { organization: { select: { name: true } } } },
+          canManage: true,
+          createdAt: true,
+          expiresAt: true,
+        },
+      }),
     ]);
     if (!account) return NextResponse.json({ error: "Account not found." }, { status: 404 });
     const payload = {
@@ -39,6 +49,13 @@ export async function GET() {
       privacyRequests: requests.map(request => ({ kind: request.kind, status: request.status, filedAt: request.createdAt.toISOString(), dueAt: request.dueAt.toISOString(), resolvedAt: request.resolvedAt?.toISOString() ?? null })),
       yourRecentActivity: activities.map(activity => ({ action: activity.action, at: activity.createdAt.toISOString() })),
       savedViewNames: savedViews.map(view => view.name),
+      aiConnections: aiConnections.map(connection => ({
+        app: connection.client.name,
+        workspace: connection.membership.organization.name,
+        approvedAccess: connection.canManage ? "manage" : "read",
+        approvedAt: connection.createdAt.toISOString(),
+        expiresAt: connection.expiresAt.toISOString(),
+      })),
       sharedWith: [
         { processor: "Hosting, database, and backup services", dataCategories: "All stored account data", identity: profile?.infrastructure ?? "Disclosed before new registration opens." },
         { processor: "Resend (email delivery)", dataCategories: "Email address and account messages (verification, password recovery, enquiry alerts)", identity: "https://resend.com/legal/privacy-policy" },

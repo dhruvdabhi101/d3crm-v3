@@ -17,11 +17,12 @@ export async function redirectSignedInUser() {
   if (user) redirect("/dashboard");
 }
 
-export async function getCurrentContext() {
+export async function getCurrentContext(returnTo?: string) {
+  const signIn = returnTo ? `/sign-in?callbackUrl=${encodeURIComponent(returnTo)}` : "/sign-in";
   const session = await getServerSession(authOptions);
-  if (!session?.user?.id) redirect("/sign-in");
+  if (!session?.user?.id) redirect(signIn);
   const currentUser = await db.user.findUnique({ where: { id: session.user.id }, select: { sessionVersion: true } });
-  if (!currentUser || currentUser.sessionVersion !== session.user.sessionVersion) redirect("/sign-in?error=expired");
+  if (!currentUser || currentUser.sessionVersion !== session.user.sessionVersion) redirect(returnTo ? signIn : "/sign-in?error=expired");
   const organizationId = (await cookies()).get("d3crm-organization")?.value;
   let membership = await db.organizationMember.findFirst({
     where: { userId: session.user.id, ...(organizationId ? { organizationId } : {}) },

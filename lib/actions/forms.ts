@@ -4,15 +4,13 @@ import { FormStatus, Role } from "@prisma/client";
 import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
 import type { FormSchema } from "@/lib/forms/types";
-import { parseFormSchema } from "@/lib/forms/validate";
 import { createFormKey } from "@/lib/keys";
 import { requireRole } from "@/lib/permissions";
-import { toSlug } from "@/lib/slug";
 import { encrypt, randomToken, webhookUrl, RequestError } from "@/lib/security";
 import { mailConfigured } from "@/lib/deliveries";
-import { checkQuota } from "@/lib/billing";
 import { rateLimit } from "@/lib/rate-limit";
 import { routingInput, saveRouting } from "@/lib/assignment";
+import { createWorkspaceForm, editWorkspaceForm, parseFormInput, setWorkspaceFormStatus } from "@/lib/forms/manage";
 import { duplicateFormInWorkspace } from "@/lib/forms/duplicate";
 
 export type FormActionState = { error?: string; success?: string; created?: { id: string; slug: string; key: string; name?: string; schema?: FormSchema; allowedOrigins?: string[] } };
@@ -43,17 +41,11 @@ export async function updateRouting(id: string, _state: FormActionState, formDat
 }
 
 function formInput(formData: FormData) {
-  const name = String(formData.get("name") ?? "").trim();
-  if (name.length < 2 || name.length > 100) throw new Error("Use a form name between 2 and 100 characters.");
-  const schema = parseFormSchema(JSON.parse(String(formData.get("schema") ?? "")));
-  const values = String(formData.get("allowedOrigins") ?? "").split(/[\n,]/).map(value => value.trim().replace(/\/$/, "")).filter(Boolean);
-  if (values.length > 50) throw new Error("Use at most 50 allowed origins.");
-  const allowedOrigins = values.map(origin => {
-    const url = new URL(origin);
-    if (!["http:", "https:"].includes(url.protocol) || url.origin !== origin) throw new Error("Use full origins without paths, such as https://example.com.");
-    return url.origin;
+  return parseFormInput({
+    name: String(formData.get("name") ?? ""),
+    schema: JSON.parse(String(formData.get("schema") ?? "")),
+    allowedOrigins: String(formData.get("allowedOrigins") ?? "").split(/[\n,]/),
   });
-  return { name, schema, allowedOrigins: [...new Set(allowedOrigins)] };
 }
 
 export async function updateForm(id: string, _state: FormActionState, formData: FormData): Promise<FormActionState> {
@@ -62,12 +54,8 @@ export async function updateForm(id: string, _state: FormActionState, formData: 
   try { input = formInput(formData); } catch (error) { return { error: error instanceof Error ? error.message : "Check your form." }; }
   const schemaVersion = Number(formData.get("schemaVersion"));
   if (!Number.isInteger(schemaVersion) || schemaVersion < 1) return { error: "Reload the form and try again." };
-  const result = await db.$transaction(async tx => {
-    const changed = await tx.form.updateMany({ where: { id, organizationId: organization.id, schemaVersion }, data: { ...input, schemaVersion: { increment: 1 }, connectionCheckedAt: null, connectionCheckedVersion: null } });
-    if (changed.count) await tx.activity.create({ data: { organizationId: organization.id, actorId: user.id, subjectId: id, action: "form.updated", details: { schemaVersion: schemaVersion + 1 } } });
-    return changed;
-  });
-  if (!result.count) return { error: "This form was changed or removed. Reload before editing again." };
+  try { await editWorkspaceForm(organization.id, user.id, id, schemaVersion, input); }
+  catch (error) { if (error instanceof RequestError) return { error: error.message }; throw error; }
   revalidatePath(`/forms/${id}`); revalidatePath("/forms");
   return { success: "Form updated." };
 }
@@ -102,18 +90,11 @@ export async function createForm(_state: FormActionState, formData: FormData): P
   let input;
   try { input = formInput(formData); await rateLimit("create-form", user.id, 50, 86400); }
   catch (error) { return { error: error instanceof Error ? error.message : "Check your form." }; }
-  const { name, schema } = input;
-  const key = createFormKey();
-  const slug = `${toSlug(name) || "form"}-${crypto.randomUUID().slice(0, 8)}`;
   let created;
-  try { created = await db.$transaction(async tx => {
-    await checkQuota(tx, organization.id, "forms");
-    const form = await tx.form.create({ data: { ...input, slug, keyPrefix: key.prefix, keyHash: key.hash, organizationId: organization.id } });
-    await tx.activity.create({ data: { organizationId: organization.id, actorId: user.id, subjectId: form.id, action: "form.created" } });
-    return form;
-  }); } catch (error) { if (error instanceof RequestError) return { error: error.message }; throw error; }
+  try { created = await createWorkspaceForm(organization.id, user.id, input); }
+  catch (error) { if (error instanceof RequestError) return { error: error.message }; throw error; }
   revalidatePath("/forms");
-  return { created: { id: created.id, slug: created.slug, key: key.key, name: created.name, schema, allowedOrigins: created.allowedOrigins } };
+  return { created };
 }
 
 export async function updateFormStatus(_state: FormActionState, formData: FormData): Promise<FormActionState> {
@@ -121,14 +102,8 @@ export async function updateFormStatus(_state: FormActionState, formData: FormDa
   const id = String(formData.get("id") ?? "");
   const status = String(formData.get("status") ?? "") as FormStatus;
   if (!Object.values(FormStatus).includes(status)) return { error: "Invalid form status." };
-  try { await db.$transaction(async tx => {
-    await tx.$queryRaw`SELECT id FROM "Organization" WHERE id = ${organization.id} FOR UPDATE`;
-    const form = await tx.form.findFirst({ where: { id, organizationId: organization.id } });
-    if (!form) throw new RequestError("Form not found.", 404);
-    if (form.status === "ARCHIVED" && status !== "ARCHIVED") await checkQuota(tx, organization.id, "forms");
-    await tx.form.update({ where: { id }, data: { status } });
-    if (form.status !== status) await tx.activity.create({ data: { organizationId: organization.id, actorId: user.id, subjectId: id, action: "form.status_changed", details: { previousStatus: form.status, status } } });
-  }); } catch (error) { if (error instanceof RequestError) return { error: error.message }; throw error; }
+  try { await setWorkspaceFormStatus(organization.id, user.id, id, status); }
+  catch (error) { if (error instanceof RequestError) return { error: error.message }; throw error; }
   revalidatePath(`/forms/${id}`);
   revalidatePath("/forms");
   return { success: "Status saved." };

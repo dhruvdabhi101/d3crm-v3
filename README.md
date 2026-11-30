@@ -271,3 +271,31 @@ The public site, account screens, and CRM share shadcn/ui components (Radix prim
 Warm paper surfaces, teal primary actions, clear status badges, and editorial serif accents distinguish the product. Workspace navigation groups daily work, workspace tools, and management. Public navigation keeps resources in a menu. Keyboard search, mobile sheets, confirmations, and tooltips use accessible Radix behavior. Frequent work has no entry animation; motion and translucency respect system accessibility preferences.
 
 `pnpm test:ui` runs the browser regression checks against an already-running local server. Supply `DATABASE_URL`, `NEXTAUTH_URL`, and `NEXTAUTH_SECRET` for an isolated local database whose name ends in `_test`; the suite refuses remote databases. Apply existing migrations and install Chromium with `pnpm exec playwright install chromium` first. Fixtures are created and cleaned up by the suite. Checks cover authentication, every work screen, keyboard search, mobile navigation, collapsed form values, bulk selection, routing, and confirmation cancellation. Use the same environment for the server and tests. Production data is never a test fixture.
+
+## Connect d3CRM to an AI app
+
+Open **Settings → AI connections** in the workspace you want to connect. Copy the server URL and add it to your AI app as a remote MCP server over Streamable HTTP. On d3crm.tech, use `https://d3crm.tech/mcp`.
+
+Sign in to d3CRM when prompted. Confirm the workspace name and choose **View forms** or **View and manage forms**. Management access is available to verified owners and admins. Use **Disconnect** in AI connections to revoke the app's access. If your client only offers a local command or an SSE URL, it needs Streamable HTTP support to connect directly.
+
+- In ChatGPT, create a [custom MCP plugin](https://developers.openai.com/api/docs/guides/custom-mcp-server) and choose OAuth.
+- In Claude, add a [custom connector](https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp) with the server URL. If your connector uses dynamic registration, choose **Register automatically**.
+- In VS Code, choose [MCP: Add Server](https://code.visualstudio.com/docs/agent-customization/mcp-servers) and select HTTP.
+
+### MCP tool reference
+
+| Tool | Access | Result |
+| --- | --- | --- |
+| `get_workspace` | View | Connected workspace and effective form access |
+| `list_forms` | View | Paginated form summaries, optionally filtered by status |
+| `get_form` | View | Form fields, schema version, website origins, setup links, and submission count |
+| `create_form` | Manage | Draft form and its one-time publishable key |
+| `duplicate_form` | Manage | Draft copy of fields and website origins, with a new publishable key |
+| `update_form` | Manage | Replaced fields, name, and allowed origins. Pass the current schema version from `get_form`. |
+| `set_form_status` | Manage | Set the form to draft, live, or archived |
+
+Each authorization applies to one d3CRM workspace. Form reads expose aggregate submission counts. Enquiry contents, account changes, and billing stay in the web app.
+
+The server supports MCP 2026-07-28 and 2025 Streamable HTTP clients. OAuth uses authorization codes with S256 PKCE, rotating refresh tokens, and the canonical MCP resource URL. Client ID Metadata Documents use public client authentication and a publicly reachable IPv4 HTTPS endpoint. Dynamic client registration supports public clients and the standard client secret methods. Self-hosted deployments use the existing `NEXTAUTH_URL` and `NEXTAUTH_SECRET`. Apply committed migrations as part of `pnpm build`.
+
+For protocol details, see [MCP authorization](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization) and the [TypeScript SDK’s HTTP transport guide](https://ts.sdk.modelcontextprotocol.io/v2/serving/http).
