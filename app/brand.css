@@ -1209,3 +1209,44 @@ kbd { font-family: inherit; border: 1px solid var(--line); border-radius: 4px; p
 .privacy-request-list li em { font-style: normal; color: var(--muted); font-size: .8125rem; }
 .privacy-contact-note { display: inline-flex; align-items: center; gap: 6px; margin: 12px 0 0; }
 .privacy-link-icon { flex-shrink: 0; color: var(--faint); }
+
+/* Missing pages */
+.not-found-page {
+  display: grid;
+  grid-template: auto 1fr / minmax(0, 1fr);
+  gap: 32px;
+  min-height: 100svh;
+  width: min(1120px, 100%);
+  margin-inline: auto;
+  padding: 32px 40px 48px;
+}
+.not-found-page > .brand { justify-self: start; }
+.not-found-card {
+  place-self: center;
+  width: min(560px, 100%);
+  padding: 40px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+.not-found-code {
+  margin: 0 0 16px;
+  color: var(--accent-strong);
+  font-size: clamp(3rem, 9vw, 5rem);
+  line-height: 1;
+  font-weight: 650;
+  letter-spacing: -.05em;
+}
+.not-found-card h1 {
+  margin: 0;
+  font-size: clamp(1.875rem, 5vw, 2.5rem);
+  line-height: 1.15;
+  font-weight: 650;
+}
+.not-found-message { margin: 12px 0 24px; color: var(--muted); font-size: .9375rem; }
+.not-found-actions { display: flex; flex-wrap: wrap; gap: 12px; }
+.not-found-actions .button { min-height: 44px; }
+@media (max-width: 620px) {
+  .not-found-page { padding: 24px 20px 40px; }
+  .not-found-card { padding: 24px; }
+}
