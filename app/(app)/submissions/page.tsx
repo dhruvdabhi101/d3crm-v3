@@ -1,6 +1,5 @@
 
 import { Accordion, AccordionItem, AccordionTrigger, AccordionContent } from "@/components/ui/accordion";
-import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 
@@ -14,12 +13,11 @@ import { InboxResults, PipelineMove, type InboxLead } from "@/components/inbox-r
 import { InboxViews } from "@/components/inbox-views";
 import { db } from "@/lib/db";
 import { getCurrentContext } from "@/lib/permissions";
-import { Prisma, Role } from "@prisma/client";
+import { Prisma } from "@prisma/client";
 import Link from "next/link";
 import { CalendarDays, ChevronLeft, ChevronRight, Columns3, List, Search, SlidersHorizontal, X } from "lucide-react";
 import { LEAD_STATUSES, pageNumber, statusLabel } from "@/lib/leads";
 import { inboxFilters, inboxLink } from "@/lib/inbox-filters";
-import { usageSummary } from "@/lib/billing";
 
 function renderValue(value: unknown) {
   if (typeof value === "boolean") return value ? "Yes" : "No";
@@ -60,23 +58,9 @@ export default async function SubmissionsPage({ searchParams }: { searchParams: 
   ];
   const hasFilters = activeFilters.length > 0 || Boolean(view);
   const resetLink = inboxLink(inboxFilters({ layout }));
-  const usage = usageSummary(organization);
-  const showUsageWarning = membership.role === Role.OWNER && usage.count >= Math.ceil(usage.limit * 0.8);
   return <div className="page inbox-page">
     {/* Document navigation keeps layout changes independent of pending router transitions. */}
     <PageHeader title="Inbox" description={`${total.toLocaleString()} ${hasFilters ? "matching " : ""}${total === 1 ? "enquiry" : "enquiries"}`} action={<div className="header-actions"><Button asChild variant="outline"><Link className="button button-secondary" href={`/follow-ups${formId ? `?form=${encodeURIComponent(formId)}` : ""}`}><CalendarDays size={16} />Follow-ups</Link></Button><div className="segmented inbox-layout" aria-label="Inbox layout"><a href={inboxLink(filters, { layout: "list" })} aria-current={layout === "list" ? "page" : undefined} title="List view"><List size={16} />List</a><a href={inboxLink(filters, { layout: "board" })} aria-current={layout === "board" ? "page" : undefined} title="Pipeline view"><Columns3 size={16} />Pipeline</a></div></div>} />
-    {showUsageWarning && (
-      <Alert role="status">
-        <AlertDescription>
-          <p>
-            {usage.count >= usage.limit
-              ? "You’ve reached your monthly limit. Your website can accept new enquiries after you upgrade or when your allowance resets."
-              : `You’ve used ${usage.count} of ${usage.limit} enquiries this month. Upgrade to keep receiving enquiries once you reach the limit.`}
-          </p>
-          <Link className="text-link" href="/settings#subscription">View subscription</Link>
-        </AlertDescription>
-      </Alert>
-    )}
     <div className="inbox-view-bar">
     <nav className="inbox-quick-views" aria-label="Quick inbox views">{quickViews.map(item => <a key={item.value} href={inboxLink(filters, { view: item.value })} aria-current={view === item.value ? "page" : undefined}>{item.label}</a>)}</nav>
     <InboxViews key={`views:${JSON.stringify(filters)}`} filters={filters} views={views.map(saved => ({ id: saved.id, name: saved.name, filters: inboxFilters(saved.filters) }))} />

@@ -12,6 +12,7 @@ import { RequestError, requestIp } from "@/lib/security";
 import { legalVersion } from "@/lib/legal";
 import { legalProfile } from "@/lib/legal-contact";
 import { mailConfigured, mailJob, processDeliveries } from "@/lib/deliveries";
+import { withdrawGoogleConsent } from "@/lib/google-sign-in";
 import { erasureRequestSchema, grievanceSchema, nominationSchema, noticeAcceptanceSchema, requestDueAt, requestNotification } from "@/lib/privacy";
 import type { PrivacyRequestKindName } from "@/lib/privacy";
 
@@ -83,6 +84,7 @@ export async function withdrawAccountConsent(_state: PrivacyActionState, formDat
     await db.$transaction(async tx => {
       await tx.consentRecord.create({ data: { userId: user.id, purpose: ConsentPurpose.ACCOUNT, action: ConsentAction.WITHDRAW, noticeVersion: legalVersion, channel: "settings", ...evidence } });
       await tx.user.update({ where: { id: user.id }, data: { accountConsentAt: null } });
+      await withdrawGoogleConsent(tx, user.id);
       await tx.privacyRequest.create({ data: { userId: user.id, kind: PrivacyRequestKind.WITHDRAWAL, dueAt: requestDueAt("WITHDRAWAL"), details: { source: "in-app withdrawal" } } });
       await queuePrivacyMail(tx, "WITHDRAWAL", user.email, {});
     });
@@ -90,6 +92,7 @@ export async function withdrawAccountConsent(_state: PrivacyActionState, formDat
   }
   catch (error) { if (error instanceof RequestError) return { error: error.message }; throw error; }
   revalidatePath("/settings/privacy");
+  revalidatePath("/settings");
   return { success: "Consent withdrawn. The privacy contact will email you at your account address to arrange account closure. You keep access until then, and withdrawal does not undo earlier processing." };
 }
 

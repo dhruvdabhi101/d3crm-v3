@@ -3,7 +3,7 @@ import { PrismaClient } from "@prisma/client";
 import { encode } from "next-auth/jwt";
 import { hash } from "bcryptjs";
 import { randomUUID } from "node:crypto";
-import { legalVersion } from "../../lib/legal";
+import { googleSignInNoticeVersion, legalVersion } from "../../lib/legal";
 
 const dbUrl = new URL(process.env.DATABASE_URL ?? "http://missing");
 const base = process.env.NEXTAUTH_URL ?? "http://missing";
@@ -78,6 +78,16 @@ test.describe("legacy account consent lifecycle", () => {
   });
 
   test("withdrawal is one confirmed action that opens a closure request", async ({ page }) => {
+    await db.user.update({
+      where: { id: legacyUserId },
+      data: {
+        googleSubject: randomUUID(),
+        googleConsentAt: new Date(),
+        consentRecords: {
+          create: { purpose: "GOOGLE_SIGN_IN", action: "GRANT", noticeVersion: googleSignInNoticeVersion, channel: "settings" },
+        },
+      },
+    });
     await open(page, "/settings/privacy");
     await page.getByRole("checkbox", { name: /Withdraw my account-data consent/ }).check();
     await page.getByRole("button", { name: "Withdraw consent" }).click();
@@ -87,6 +97,9 @@ test.describe("legacy account consent lifecycle", () => {
     await page.getByRole("button", { name: "Continue", exact: true }).click();
     await expect(page.getByRole("status")).toContainText("Consent withdrawn", { timeout: 15000 });
     await expect.poll(async () => (await db.user.findUniqueOrThrow({ where: { id: legacyUserId } })).accountConsentAt).toBe(null);
+    const account = await db.user.findUniqueOrThrow({ where: { id: legacyUserId } });
+    expect(account.googleSubject).toBeNull();
+    expect(account.googleConsentAt).toBeNull();
     const ledger = await db.consentRecord.findMany({ where: { userId: legacyUserId, purpose: "ACCOUNT" }, orderBy: { createdAt: "asc" } });
     expect(ledger.map(record => record.action)).toEqual(["GRANT", "WITHDRAW"]);
     const request = await db.privacyRequest.findFirstOrThrow({ where: { userId: legacyUserId, kind: "WITHDRAWAL" } });
@@ -126,8 +139,11 @@ test.describe("legacy account consent lifecycle", () => {
     expect(response.status()).toBe(200);
     const payload = await response.json();
     expect(payload.account.email).toBe(legacyEmail);
-    expect(payload.consentHistory.map((record: { purpose: string; action: string }) => [record.purpose, record.action]).sort()).toEqual([["ACCOUNT", "GRANT"], ["ACCOUNT", "WITHDRAW"], ["TERMS", "GRANT"]]);
-    expect(payload.sharedWith.length).toBeGreaterThan(1);
+    expect(payload.consentHistory.map((record: { purpose: string; action: string }) => [record.purpose, record.action]).sort()).toEqual([
+      ["ACCOUNT", "GRANT"], ["ACCOUNT", "WITHDRAW"], ["GOOGLE_SIGN_IN", "GRANT"], ["GOOGLE_SIGN_IN", "WITHDRAW"], ["TERMS", "GRANT"],
+    ]);
+    expect(payload.account.googleAccountId).toBeNull();
+    expect(payload.sharedWith).toEqual(expect.arrayContaining([expect.objectContaining({ processor: "Google (optional sign-in)" })]));
     expect(payload.privacyRequests.map((item: { kind: string }) => item.kind).sort()).toEqual(["GRIEVANCE", "NOMINATION", "WITHDRAWAL"]);
   });
 });

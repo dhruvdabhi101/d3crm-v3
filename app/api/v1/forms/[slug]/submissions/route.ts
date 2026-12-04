@@ -40,7 +40,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   if (files.size) await rateLimit("submission-attachments", form.id, 30, 60);
   const attachments = files.size ? await storeAttachments(files) : [];
   const { submission, deliveryIds } = await db.$transaction(async tx => {
-  await checkQuota(tx, form.organizationId, "submissions");
+  await checkQuota(tx, form.organizationId, { submissionFormId: form.id });
   const assignment = await chooseAssignee(tx, form.id, form.organizationId);
   const submission = await tx.submission.create({
     data: {

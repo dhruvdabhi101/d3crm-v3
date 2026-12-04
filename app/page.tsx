@@ -22,7 +22,7 @@ export default function Home() {
     <section className="site-faq"><div className="site-section-heading"><h2>Questions</h2></div><Accordion type="single" collapsible className="faq-items">{[
       { q: "Is this Formspree?", a: <>Form backends collect the submission and email it. d3CRM starts after that: an owner, a status, notes, a follow-up date, and a separate workspace for each client. See <Link href="/compare">how it compares</Link>.</> },
       { q: "Do I have to rebuild my form?", a: <>No, if your site can run a small custom script. The connection wizard can target a form element you already have. Read <Link href="/guides/connect-website-forms">how to connect a website form</Link>.</> },
-      { q: "What does it cost?", a: <>Creating a workspace does not start a subscription. There is no paid plan offered on this site yet.</> },
+      { q: "What does it cost?", a: <>One form with unlimited entries is free. If you need more forms, the workspace owner can choose a monthly subscription in Settings.</> },
       { q: "Does this replace my website?", a: <>Your website stays yours. d3CRM connects to it through an integration snippet or the form submission API.</> },
       { q: "Can I try it without an account?", a: <>Yes. The <Link href="/demo">interactive demo</Link> uses fictional enquiries. Try the inbox, pipeline, assignments, and follow-ups. Changes reset when you reload.</> },
       { q: "Can my clients have their own access?", a: <>Yes. Create a client workspace and invite the people who need it. Each workspace keeps its own forms, enquiries, and permissions.</> },

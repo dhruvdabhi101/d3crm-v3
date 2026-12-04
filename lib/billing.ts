@@ -1,4 +1,4 @@
-import type { Organization, Prisma } from "@prisma/client";
+import { FormStatus, type Organization, type Prisma } from "@prisma/client";
 import { appUrl, RequestError, safeEqual, webhookSignature } from "./security.ts";
 
 function productionDodoTestStage() {
@@ -31,29 +31,43 @@ function positiveLimit(value: string | undefined, fallback: number) {
 }
 
 export function planLimits(plan: "FREE" | "PRO", organizationId: string) {
-  if (dodoConfigured(organizationId)) return { forms: Infinity, submissions: plan === "PRO" ? Infinity : 100 };
-  return plan === "PRO" ? { forms: positiveLimit(process.env.PRO_FORM_LIMIT, 50), submissions: positiveLimit(process.env.PRO_SUBMISSION_LIMIT, 5000) } : { forms: positiveLimit(process.env.FREE_FORM_LIMIT, 3), submissions: positiveLimit(process.env.FREE_SUBMISSION_LIMIT, 100) };
+  const forms = plan === "FREE" ? 1 : stripeConfigured() && !dodoConfigured(organizationId) ? positiveLimit(process.env.PRO_FORM_LIMIT, 50) : Infinity;
+  return { forms };
 }
 
 export function monthStart() { const now = new Date(); return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)); }
 
-export function usageSummary(organization: Pick<Organization, "id" | "plan" | "usageMonth" | "monthlySubmissions">) {
+export function usageSummary(organization: Pick<Organization, "usageMonth" | "monthlySubmissions">) {
   const start = monthStart();
-  return { count: organization.usageMonth >= start ? organization.monthlySubmissions : 0, limit: billingConfigured(organization.id) ? planLimits(organization.plan, organization.id).submissions : Infinity, resetsAt: new Date(Date.UTC(start.getUTCFullYear(), start.getUTCMonth() + 1, 1)) };
+  return { count: organization.usageMonth >= start ? organization.monthlySubmissions : 0 };
 }
 
-export async function checkQuota(tx: Prisma.TransactionClient, organizationId: string, kind: "forms" | "submissions") {
-  if (kind === "forms" && (!billingConfigured(organizationId) || dodoConfigured(organizationId))) return;
+export async function checkQuota(tx: Prisma.TransactionClient, organizationId: string, operation: "forms" | { submissionFormId: string }) {
   const organizations = await tx.$queryRaw<Organization[]>`SELECT * FROM "Organization" WHERE id = ${organizationId} FOR UPDATE`;
   const organization = organizations[0];
   if (!organization) throw new Error("Workspace not found.");
-  const limit = planLimits(organization.plan, organizationId)[kind];
+  if (operation === "forms") {
+    const { forms } = planLimits(organization.plan, organizationId);
+    if (Number.isFinite(forms) && await tx.form.count({ where: { organizationId, status: { not: FormStatus.ARCHIVED } } }) >= forms) {
+      const upgrade = billingConfigured(organizationId) && organization.plan === "FREE";
+      throw new RequestError(upgrade ? "Free includes one form. Archive a form or upgrade in Settings to add another." : "Your form limit is reached. Archive a form before adding another.", 429);
+    }
+    return;
+  }
+  if (organization.plan === "FREE") {
+    const liveForms = { organizationId, status: FormStatus.LIVE };
+    const primary = await tx.form.findFirst({ where: liveForms, orderBy: [{ createdAt: "asc" }, { id: "asc" }], select: { id: true } });
+    if (primary?.id !== operation.submissionFormId && !await tx.form.findFirst({
+      where: { ...liveForms, id: operation.submissionFormId, legacyFreeIntake: true },
+      select: { id: true },
+    })) {
+      throw new RequestError("This form is unavailable. Please contact the website owner.", 403);
+    }
+  }
   const start = monthStart();
   const sameMonth = organization.usageMonth >= start;
-  const count = kind === "forms" ? await tx.form.count({ where: { organizationId, status: { not: "ARCHIVED" } } }) : sameMonth ? organization.monthlySubmissions : 0;
-  if (billingConfigured(organizationId) && count >= limit) throw new RequestError(kind === "forms" ? "Your form limit is reached. Archive a form or upgrade in Settings." : "This workspace has reached its monthly submission limit.", 429);
-  // Reserve usage in the submission transaction; deletion must not refund accepted submissions.
-  if (kind === "submissions") await tx.organization.update({ where: { id: organizationId }, data: { usageMonth: start, monthlySubmissions: count + 1 } });
+  const count = sameMonth ? organization.monthlySubmissions : 0;
+  await tx.organization.update({ where: { id: organizationId }, data: { usageMonth: start, monthlySubmissions: count + 1 } });
 }
 
 export async function stripeRequest<T>(path: string, params?: URLSearchParams, idempotencyKey?: string): Promise<T> {

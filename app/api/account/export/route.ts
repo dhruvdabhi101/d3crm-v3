@@ -15,7 +15,7 @@ export async function GET() {
     const [account, memberships, consentRecords, requests, activities, savedViews, aiConnections] = await Promise.all([
       db.user.findUnique({
         where: { id: user.id },
-        select: { id: true, name: true, email: true, emailVerifiedAt: true, termsAcceptedAt: true, termsVersion: true, accountConsentAt: true, accountNoticeVersion: true, nomineeName: true, nomineeEmail: true, nomineeRelationship: true, nominatedAt: true, createdAt: true },
+        select: { id: true, name: true, email: true, emailVerifiedAt: true, googleSubject: true, termsAcceptedAt: true, termsVersion: true, accountConsentAt: true, accountNoticeVersion: true, nomineeName: true, nomineeEmail: true, nomineeRelationship: true, nominatedAt: true, createdAt: true },
       }),
       db.organizationMember.findMany({ where: { userId: user.id }, include: { organization: { select: { name: true } } }, orderBy: { createdAt: "asc" } }),
       db.consentRecord.findMany({ where: { userId: user.id }, orderBy: { createdAt: "asc" } }),
@@ -41,6 +41,7 @@ export async function GET() {
         name: account.name,
         email: account.email,
         emailVerifiedAt: account.emailVerifiedAt?.toISOString() ?? null,
+        googleAccountId: account.googleSubject,
         createdAt: account.createdAt.toISOString(),
         nominee: account.nomineeName ? { name: account.nomineeName, email: account.nomineeEmail, relationship: account.nomineeRelationship, nominatedAt: account.nominatedAt?.toISOString() ?? null } : null,
       },
@@ -59,6 +60,11 @@ export async function GET() {
       sharedWith: [
         { processor: "Hosting, database, and backup services", dataCategories: "All stored account data", identity: profile?.infrastructure ?? "Disclosed before new registration opens." },
         { processor: "Resend (email delivery)", dataCategories: "Email address and account messages (verification, password recovery, enquiry alerts)", identity: "https://resend.com/legal/privacy-policy" },
+        ...(consentRecords.some(record => record.purpose === "GOOGLE_SIGN_IN") ? [{
+          processor: "Google (optional sign-in)",
+          dataCategories: "Google handles the sign-in request and provides your email, verification status, and account identifier to d3CRM.",
+          identity: "https://policies.google.com/privacy",
+        }] : []),
         { processor: "Dodo Payments / Stripe (billing, when enabled)", dataCategories: "Billing contact, workspace name, payment and subscription identifiers", identity: "https://dodopayments.com/privacy-policy.html / https://stripe.com/privacy" },
         { processor: "Workspace members of workspaces you belong to", dataCategories: "Your name, email, role, and activity", identity: "Controlled by each workspace's owner" },
       ],

@@ -66,7 +66,10 @@ export async function setWorkspaceFormStatus(organizationId: string, actorId: st
     if (!form) throw new RequestError("Form not found.", 404);
     if (form.status === status) return;
     if (form.status === FormStatus.ARCHIVED) await checkQuota(tx, organizationId, "forms");
-    await tx.form.updateMany({ where: { id, organizationId }, data: { status } });
+    await tx.form.updateMany({
+      where: { id, organizationId },
+      data: { status, ...(status === FormStatus.ARCHIVED ? { legacyFreeIntake: false } : {}) },
+    });
     await tx.activity.create({
       data: { organizationId, actorId, subjectId: id, action: "form.status_changed", details: { previousStatus: form.status, status } },
     });

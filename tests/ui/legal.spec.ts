@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { legalVersion } from "../../lib/legal";
+import { googleRegistrationForCallback } from "../../lib/google-registration";
 
 test("legal documents remain readable and linked on mobile", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 900 });
@@ -38,4 +39,30 @@ test("signup starts unchecked and submits separate affirmative choices with the 
   await page.getByRole("button", { name: "Create workspace", exact: true }).click();
   await expect(page.getByRole("alert").filter({ hasText: "Review test completed." })).toBeVisible();
   expect(attempts).toBe(1);
+});
+
+test("Google signup asks for separate consent and binds workspace details to Google OAuth state", async ({ page, context }) => {
+  test.skip(!process.env.GOOGLE_CLIENT_ID || !process.env.GOOGLE_CLIENT_SECRET, "Google OAuth placeholders are required");
+  await page.goto("/sign-up");
+  await page.getByRole("button", { name: "Sign up with Google" }).click();
+  await expect(page.getByLabel("Password", { exact: true })).toHaveCount(0);
+  const googleConsent = page.getByRole("checkbox", { name: /I agree to use my Google email/ });
+  await expect(googleConsent).not.toBeChecked();
+  await page.getByLabel("Your name", { exact: true }).fill("Google Signup");
+  await page.getByLabel("Organization", { exact: true }).fill("Google Signup Workspace");
+  await page.getByRole("checkbox", { name: /I am at least 18/ }).check();
+  await page.getByRole("checkbox", { name: /I consent to using/ }).check();
+  await googleConsent.check();
+  await page.route("https://accounts.google.com/**", route => route.fulfill({ body: "Google signup" }));
+  const [outbound] = await Promise.all([
+    page.waitForRequest("https://accounts.google.com/**"),
+    page.getByRole("button", { name: "Continue to Google" }).click(),
+  ]);
+  expect(new URL(outbound.url()).searchParams.get("flow")).toBeNull();
+  const cookies = await context.cookies();
+  const intent = cookies.find(cookie => cookie.name === "d3crm-google-registration");
+  const state = cookies.find(cookie => cookie.name === "next-auth.state");
+  expect(intent?.httpOnly).toBe(true);
+  expect(googleRegistrationForCallback(intent?.value, state?.value)?.organization).toBe("Google Signup Workspace");
+  expect(googleRegistrationForCallback(intent?.value, "other")).toBeNull();
 });

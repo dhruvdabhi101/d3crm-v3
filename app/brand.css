@@ -1250,3 +1250,24 @@ kbd { font-family: inherit; border: 1px solid var(--line); border-radius: 4px; p
   .not-found-page { padding: 24px 20px 40px; }
   .not-found-card { padding: 24px; }
 }
+
+/* Google sign-in */
+.google-sign-in {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  margin-top: 20px;
+}
+.google-sign-in-button {
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  cursor: pointer;
+}
+.google-sign-in-button:hover:not(:disabled) { box-shadow: 0 0 0 2px var(--line); }
+.google-sign-in-button:active:not(:disabled) { transform: translateY(1px); }
+.google-sign-in-button:disabled { opacity: .6; cursor: wait; }

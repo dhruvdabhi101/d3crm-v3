@@ -11,8 +11,10 @@ model User {
   id                  String               @id @default(cuid())
   name                String
   email               String               @unique
-  passwordHash        String
+  passwordHash        String?
   emailVerifiedAt     DateTime?
+  googleSubject       String?              @unique
+  googleConsentAt     DateTime?
   sessionVersion      Int                  @default(0)
   termsAcceptedAt     DateTime?
   termsVersion        String?
@@ -138,6 +140,7 @@ model McpConnection {
 }
 
 model Form {
+  legacyFreeIntake          Boolean            @default(false)
   id                       String             @id @default(cuid())
   name                     String
   slug                     String             @unique
@@ -351,7 +354,7 @@ enum AssignmentMode {
   ROUND_ROBIN
 }
 
-// Append-only evidence of terms acceptance and account-data consent (DPDP Section 6(5)).
+// Append-only evidence of terms acceptance and consent (DPDP Section 6(10)).
 // Never updated in place; corrections are new rows. Deletes cascade with the user account.
 model ConsentRecord {
   id            String         @id @default(cuid())
@@ -371,6 +374,7 @@ model ConsentRecord {
 enum ConsentPurpose {
   TERMS
   ACCOUNT
+  GOOGLE_SIGN_IN
 }
 
 enum ConsentAction {

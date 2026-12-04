@@ -34,7 +34,7 @@ test.beforeAll(async () => {
   const user = await db.user.create({ data: { email, name: "MCP test user", passwordHash: await hash(password, 8), emailVerifiedAt: new Date() } });
   userId = user.id;
   const organization = await db.organization.create({
-    data: { name: activeOrg, slug: `mcp-main-${suffix}`, members: { create: { userId, role: Role.ADMIN } } },
+    data: { plan: "PRO", name: activeOrg, slug: `mcp-main-${suffix}`, members: { create: { userId, role: Role.ADMIN } } },
   });
   orgId = organization.id;
   const foreign = await db.organization.create({

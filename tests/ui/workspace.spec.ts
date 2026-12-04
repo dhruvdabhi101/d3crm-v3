@@ -8,6 +8,7 @@ const dbUrl = new URL(process.env.DATABASE_URL ?? "http://missing");
 const base = process.env.NEXTAUTH_URL ?? "http://missing";
 if (!["localhost", "127.0.0.1"].includes(dbUrl.hostname) || !dbUrl.pathname.endsWith("_test") || !["localhost", "127.0.0.1"].includes(new URL(base).hostname)) throw new Error("UI checks require an isolated local test database and server.");
 const db = new PrismaClient();
+const googleConfigured = Boolean(process.env.GOOGLE_CLIENT_ID?.trim() && process.env.GOOGLE_CLIENT_SECRET?.trim());
 const suffix = randomUUID();
 const email = `ui-${suffix}@example.test`;
 let teammateId: string, userId: string, orgId: string, formId: string, firstLead: string, secondLead: string, token: string;
@@ -53,6 +54,7 @@ test("public mobile navigation, disclosure, and checklist remain usable", async 
 
 test("sign-in uses real authentication and redirects signed-in auth pages", async ({ page }) => {
   await page.goto("/sign-in");
+  await expect(page.getByRole("button", { name: "Sign in with Google", exact: true })).toHaveCount(googleConfigured ? 1 : 0);
   await page.getByLabel("Email", { exact: true }).fill(email);
   await page.getByLabel("Password", { exact: true }).fill("UI-Test-Password2026!");
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
@@ -62,6 +64,37 @@ test("sign-in uses real authentication and redirects signed-in auth pages", asyn
 
 test.describe("authenticated workspace", () => {
   test.beforeEach(async ({ context }) => { await context.addCookies([{ name: "next-auth.session-token", value: token, url: base, httpOnly: true, sameSite: "Lax" }]); });
+
+  test("Google connection starts from account settings when configured", async ({ page }) => {
+    await db.user.update({ where: { id: userId }, data: { accountConsentAt: new Date() } });
+    await page.goto("/settings");
+    const connect = page.getByRole("button", { name: "Agree and connect Google", exact: true });
+    if (!googleConfigured) {
+      await expect(connect).toHaveCount(0);
+      return;
+    }
+
+    await expect(connect).toBeVisible();
+    await page.goto("/sign-in?error=OAuthCallback");
+    await expect(page).toHaveURL(/\/settings\?google=connection-failed$/);
+    await expect(page.getByRole("alert").filter({ hasText: "Could not connect Google" })).toBeVisible();
+    await page.route("https://accounts.google.com/**", route => route.fulfill({ body: "Google sign-in" }));
+    const [request] = await Promise.all([
+      page.waitForRequest("https://accounts.google.com/**"),
+      connect.click(),
+    ]);
+    const url = new URL(request.url());
+    expect(url.searchParams.get("redirect_uri")).toBe(`${base}/api/auth/callback/google`);
+    expect(url.searchParams.get("scope")).toBe("openid email");
+    expect(url.searchParams.get("code_challenge_method")).toBe("S256");
+    expect(url.searchParams.get("state")).toBeTruthy();
+
+    await page.goto("/settings");
+    await page.getByRole("button", { name: "Withdraw Google consent", exact: true }).click();
+    await expect(page.getByRole("status").filter({ hasText: "Google sign-in consent withdrawn." })).toBeVisible();
+    const account = await db.user.findUniqueOrThrow({ where: { id: userId }, select: { googleConsentAt: true } });
+    expect(account.googleConsentAt).toBeNull();
+  });
 
   test("overview cards keep equal insets and search focus stays inside its header", async ({ page }, testInfo) => {
     for (const width of [1280, 390]) {

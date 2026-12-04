@@ -22,6 +22,8 @@ d3CRM has two roles under the Act. For **account data** (signup, login, billing,
 9. **Consent Manager readiness** — consent state is exposed as (purpose, action, version) ledger rows; a Consent Manager integration can read and write them without touching the legacy columns. No integration is built until registered Consent Managers exist.
 10. **Re-notify existing users** — `needsRenotice` (lib/privacy.ts) drives an in-app banner for every user whose acceptance is missing or not on the current revision, including pre-October-2026 accounts whose fields are NULL (never backfilled — asserted by `scripts/migration.test.ts`). The notice revision was bumped to `2026-11-29` with the in-app withdrawal routes, so every existing user sees the banner once.
 
+**Optional Google sign-in** uses its own notice revision and affirmative opt-in at signup or in Settings → Account. The consent ledger records grants and withdrawals. Withdrawal from that screen or as part of account-consent withdrawal clears the stored Google identifier. Users can set a password by verified email. The operator needs to confirm Google's terms and role for this sign-in integration, document the relevant processing locations and any applicable transfer requirements, and make the requested notice languages available through the privacy contact.
+
 ### C. Data Principal rights
 
 11. **Access** — self-service JSON download at `/api/account/export` (account data, consent history, privacy requests, recent activity, and the processors data is shared with). Rate-limited, no-store.

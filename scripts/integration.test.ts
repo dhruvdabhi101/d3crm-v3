@@ -19,13 +19,15 @@ import { duplicateFormInWorkspace } from "../lib/forms/duplicate.ts";
 import { followUpAgenda } from "../lib/follow-ups.ts";
 import { downloadAttachment } from "../lib/r2-attachments.ts";
 import { followUpFilters } from "../lib/follow-up-filters.ts";
+import { authorizeGoogleUser, findGoogleUser, grantGoogleConsent, registerGoogleUser, withdrawGoogleConsent } from "../lib/google-sign-in.ts";
+import { googleSignInNoticeVersion, legalVersion } from "../lib/legal.ts";
 
 const base = process.env.NEXTAUTH_URL!;
 const url = new URL(process.env.DATABASE_URL!);
 if (!["localhost", "127.0.0.1"].includes(url.hostname) || !url.pathname.endsWith("_test") || !["localhost", "127.0.0.1"].includes(new URL(base).hostname)) throw new Error("Integration checks require a local test database and server.");
 // Prisma's client auto-loads the developer's .env; scrub live billing variables so
 // these checks stay hermetic no matter what the local .env contains.
-for (const key of ["BILLING_ENABLED", "STRIPE_SECRET_KEY", "STRIPE_WEBHOOK_SECRET", "STRIPE_PRO_PRICE_ID", "FREE_FORM_LIMIT", "DODO_PAYMENTS_API_KEY", "DODO_PAYMENTS_WEBHOOK_KEY", "DODO_PRO_PRODUCT_ID", "DODO_TEST_WORKSPACE_ID", "DODO_PAYMENTS_ENVIRONMENT"]) delete process.env[key];
+for (const key of ["BILLING_ENABLED", "STRIPE_SECRET_KEY", "STRIPE_WEBHOOK_SECRET", "STRIPE_PRO_PRICE_ID", "PRO_FORM_LIMIT", "DODO_PAYMENTS_API_KEY", "DODO_PAYMENTS_WEBHOOK_KEY", "DODO_PRO_PRODUCT_ID", "DODO_TEST_WORKSPACE_ID", "DODO_PAYMENTS_ENVIRONMENT"]) delete process.env[key];
 const suffix = randomToken().slice(0, 10).toLowerCase();
 const userIds: string[] = []; const orgIds: string[] = []; const jobIds: string[] = [];
 
@@ -61,6 +63,67 @@ async function fixture(name: string, role: "OWNER" | "ADMIN" | "VIEWER" | "MEMBE
 
 try {
   const owner = await fixture("Owner"); const outsider = await fixture("Outsider");
+  await db.organization.update({ where: { id: owner.organizationId }, data: { plan: "PRO" } });
+  const googleOwner = await fixture("GoogleOwner");
+  const googleUnverified = await fixture("GoogleUnverified");
+  await db.user.update({ where: { id: googleOwner.user.id }, data: { accountConsentAt: new Date() } });
+  await db.user.update({ where: { id: googleUnverified.user.id }, data: { accountConsentAt: new Date(), emailVerifiedAt: null } });
+  const googleClaims = { sub: randomToken(), email: googleOwner.user.email.toUpperCase(), email_verified: true };
+  const googleSubject = googleClaims.sub;
+  assert.equal(await authorizeGoogleUser(googleSubject, googleClaims), false, "An email match cannot connect an anonymous user");
+  assert.equal(await authorizeGoogleUser(googleSubject, googleClaims, googleOwner.user), false, "A verified user must opt in first");
+  assert.equal(await grantGoogleConsent(googleUnverified.user), false);
+  assert.equal(await grantGoogleConsent(googleOwner.user), true);
+  assert.equal(await grantGoogleConsent(googleOwner.user), true, "A retried grant produces one ledger entry");
+  assert.equal(await authorizeGoogleUser(googleSubject, { ...googleClaims, email_verified: false }, googleOwner.user), false);
+  assert.equal(await authorizeGoogleUser(googleSubject, { ...googleClaims, sub: randomToken() }, googleOwner.user), false);
+  assert.equal(await authorizeGoogleUser(googleSubject, googleClaims, outsider.user), false);
+  assert.equal(await authorizeGoogleUser(googleSubject, googleClaims, { ...googleOwner.user, sessionVersion: -1 }), false);
+  assert.equal(await authorizeGoogleUser(googleSubject, { ...googleClaims, email: googleUnverified.user.email }, googleUnverified.user), false);
+  assert.equal(await findGoogleUser(googleSubject), null);
+  assert.equal(await authorizeGoogleUser(googleSubject, googleClaims, googleOwner.user), true);
+  assert.equal(await authorizeGoogleUser(googleSubject, googleClaims, googleOwner.user), true, "Connecting again is idempotent");
+  assert.equal(await authorizeGoogleUser(googleSubject, googleClaims), true);
+  assert.equal(await authorizeGoogleUser(googleSubject, googleClaims, outsider.user), false, "A Google account cannot replace another signed-in account");
+  const otherSubject = randomToken();
+  assert.equal(await authorizeGoogleUser(otherSubject, { ...googleClaims, sub: otherSubject }, googleOwner.user), false, "Connecting another Google account cannot replace the current connection");
+  assert.equal((await findGoogleUser(googleSubject))?.id, googleOwner.user.id);
+  await db.$transaction(tx => withdrawGoogleConsent(tx, googleOwner.user.id));
+  await db.$transaction(tx => withdrawGoogleConsent(tx, googleOwner.user.id));
+  assert.equal(await findGoogleUser(googleSubject), null);
+  assert.equal(await authorizeGoogleUser(googleSubject, googleClaims, googleOwner.user), false, "An OAuth callback cannot reconnect after withdrawal");
+  const googleAccount = await db.user.findUniqueOrThrow({
+    where: { id: googleOwner.user.id },
+    select: {
+      googleSubject: true, googleConsentAt: true, passwordHash: true,
+      consentRecords: { where: { purpose: "GOOGLE_SIGN_IN" }, orderBy: { createdAt: "asc" }, select: { action: true, noticeVersion: true } },
+    },
+  });
+  assert.equal(googleAccount.googleSubject, null);
+  assert.equal(googleAccount.googleConsentAt, null);
+  assert.equal(googleAccount.passwordHash, googleOwner.user.passwordHash);
+  assert.deepEqual(googleAccount.consentRecords, [
+    { action: "GRANT", noticeVersion: googleSignInNoticeVersion },
+    { action: "WITHDRAW", noticeVersion: googleSignInNoticeVersion },
+  ]);
+  console.log("PASS separate Google sign-in opt-in, account linking, and withdrawal");
+  const signupSubject = randomToken();
+  const signup = { method: "google", name: "Google Signup", organization: `Google Signup ${suffix}`, acceptedTerms: true, accountConsent: true, googleConsent: true, legalVersion, googleNoticeVersion: googleSignInNoticeVersion } as const;
+  const evidence = { ip: "unknown", userAgent: null };
+  assert.equal(await registerGoogleUser(signupSubject, { sub: signupSubject, email: "external@example.test", email_verified: true }, signup, evidence), "google-email");
+  const signupClaims = { sub: signupSubject, email: `d3crm-signup-${suffix}@gmail.com`, email_verified: true };
+  assert.equal(await registerGoogleUser(signupSubject, signupClaims, signup, evidence), "registered");
+  const googleSignup = await db.user.findUniqueOrThrow({ where: { googleSubject: signupSubject }, include: { memberships: true, consentRecords: true } });
+  userIds.push(googleSignup.id);
+  orgIds.push(...googleSignup.memberships.map(membership => membership.organizationId));
+  assert.equal(googleSignup.passwordHash, null);
+  assert.ok(googleSignup.emailVerifiedAt);
+  assert.equal(googleSignup.memberships[0].role, "OWNER");
+  assert.deepEqual(googleSignup.consentRecords.map(row => row.purpose).sort(), ["ACCOUNT", "GOOGLE_SIGN_IN", "TERMS"]);
+  assert.equal((await findGoogleUser(signupSubject))?.id, googleSignup.id);
+  assert.equal(await registerGoogleUser(randomToken(), signupClaims, signup, evidence), "google-email");
+  assert.equal(await registerGoogleUser(signupSubject, signupClaims, signup, evidence), "google-conflict");
+  console.log("PASS Google signup creates one verified owner workspace and records affirmative consent");
   const ownerClient = new Client(); const outsiderClient = new Client(); const anonymous = new Client();
   await ownerClient.login(owner.user.email, "IntegrationPassword2026!");
   await outsiderClient.login(outsider.user.email, "IntegrationPassword2026!");
@@ -200,7 +263,7 @@ try {
   const dashboard = await ownerClient.fetch("/dashboard"); assert.ok((await dashboard.text()).includes(`/submissions/${lead.id}`));
   const deniedDetail = await outsiderClient.fetch(`/submissions/${lead.id}`);
   const deniedBody = await deniedDetail.text();
-  assert.ok(deniedBody.includes("This page could not be found."));
+  assert.ok(deniedBody.includes("Page not found"));
   assert.ok(!deniedBody.includes("Original name") && !deniedBody.includes("Test enquiry"));
   assert.equal((await outsiderClient.fetch(`/api/forms/${form.id}/export`)).status, 404);
   const exported = await ownerClient.fetch(`/api/forms/${form.id}/export`); assert.equal(exported.status, 200); const csv = await exported.text(); assert.ok(csv.includes('"name"')); assert.ok(csv.includes('"company"')); assert.ok(csv.includes("'=HYPERLINK"));
@@ -227,7 +290,10 @@ try {
   assert.equal((await anonymous.post("/api/account/reset-password", { token: reset, password: "NewPassword2026!" })).status, 200);
   assert.equal((await anonymous.post("/api/account/reset-password", { token: reset, password: "AnotherPassword2026!" })).status, 400);
   assert.equal((await ownerClient.fetch("/submissions")).status, 307);
-  const updatedUser = await db.user.findUniqueOrThrow({ where: { id: owner.user.id } }); assert.equal(updatedUser.sessionVersion, 1); assert.equal(await compare("NewPassword2026!", updatedUser.passwordHash), true);
+  const updatedUser = await db.user.findUniqueOrThrow({ where: { id: owner.user.id } });
+  assert.equal(updatedUser.sessionVersion, 1);
+  assert.ok(updatedUser.passwordHash);
+  assert.equal(await compare("NewPassword2026!", updatedUser.passwordHash), true);
   console.log("PASS authentication body limits, single-use links, expiry, session invalidation");
 
   const workerClient = new Client();
@@ -546,15 +612,15 @@ try {
   assert.equal(verifyStripeSignature(body, `t=${timestamp},v1=${signature}`, "webhook-secret"), true);
   assert.equal(verifyStripeSignature(body + " ", `t=${timestamp},v1=${signature}`, "webhook-secret"), false);
   assert.equal(verifyStripeSignature(body, `t=1,v1=${signature}`, "webhook-secret"), false);
-  process.env.BILLING_ENABLED = "true"; process.env.STRIPE_SECRET_KEY = "test"; process.env.STRIPE_WEBHOOK_SECRET = "test"; process.env.STRIPE_PRO_PRICE_ID = "price_test"; process.env.FREE_FORM_LIMIT = "2";
+  process.env.BILLING_ENABLED = "true"; process.env.STRIPE_SECRET_KEY = "test"; process.env.STRIPE_WEBHOOK_SECRET = "test"; process.env.STRIPE_PRO_PRICE_ID = "price_test"; process.env.PRO_FORM_LIMIT = "2";
   await assert.rejects(() => db.$transaction(tx => checkQuota(tx, owner.organizationId, "forms")), { status: 429 });
   await assert.rejects(() => db.$transaction(tx => duplicateFormInWorkspace(tx, owner.organizationId, owner.user.id, routingForm.id, "Over quota copy")), { status: 429 });
   const formsBeforeConcurrentCopy = await db.form.count({ where: { organizationId: owner.organizationId, status: { not: "ARCHIVED" } } });
-  process.env.FREE_FORM_LIMIT = String(formsBeforeConcurrentCopy + 1);
+  process.env.PRO_FORM_LIMIT = String(formsBeforeConcurrentCopy + 1);
   const quotaCopies = await Promise.allSettled([0, 1].map(index => db.$transaction(tx => duplicateFormInWorkspace(tx, owner.organizationId, owner.user.id, routingForm.id, `Quota copy ${index}`))));
   assert.equal(quotaCopies.filter(result => result.status === "fulfilled").length, 1);
   assert.equal(await db.form.count({ where: { organizationId: owner.organizationId, status: { not: "ARCHIVED" } } }), formsBeforeConcurrentCopy + 1);
-  delete process.env.BILLING_ENABLED; delete process.env.STRIPE_SECRET_KEY; delete process.env.STRIPE_WEBHOOK_SECRET; delete process.env.STRIPE_PRO_PRICE_ID; delete process.env.FREE_FORM_LIMIT;
+  delete process.env.BILLING_ENABLED; delete process.env.STRIPE_SECRET_KEY; delete process.env.STRIPE_WEBHOOK_SECRET; delete process.env.STRIPE_PRO_PRICE_ID; delete process.env.PRO_FORM_LIMIT;
   assert.equal(decrypt(encrypt("secret")), "secret");
   console.log("PASS billing signatures, replay window and quota enforcement");
 } finally {

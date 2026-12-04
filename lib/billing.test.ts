@@ -4,30 +4,38 @@ import type { Prisma } from "@prisma/client";
 import { billingConfigured, checkQuota, dodoConfigured, dodoWebhookConfigured, monthStart, planLimits, stripeConfigured, usageSummary } from "./billing.ts";
 import { dodoSubscriptionUpdate } from "./dodo-billing.ts";
 
-test("Dodo Free accepts 100 enquiries per UTC month, Pro is unlimited, and forms are uncapped", async () => {
+test("Free has one form, grandfathered intake, and no monthly entry cap", async () => {
   const original = { ...process.env };
   try {
     Object.assign(process.env, { BILLING_ENABLED: "true", DODO_PAYMENTS_API_KEY: "test", DODO_PAYMENTS_WEBHOOK_KEY: "test", DODO_PRO_PRODUCT_ID: "product" });
-    assert.deepEqual(planLimits("FREE", "workspace"), { forms: Infinity, submissions: 100 });
-    assert.deepEqual(planLimits("PRO", "workspace"), { forms: Infinity, submissions: Infinity });
-    let count = 99;
+    assert.deepEqual(planLimits("FREE", "workspace"), { forms: 1 });
+    assert.deepEqual(planLimits("PRO", "workspace"), { forms: Infinity });
+    let used = 0;
+    let count = 100;
     let usageMonth = monthStart();
     let plan: "FREE" | "PRO" = "FREE";
     const tx = {
       $queryRaw: async () => [{ id: "workspace", plan, usageMonth, monthlySubmissions: count }],
+      form: {
+        count: async () => used,
+        findFirst: async ({ where }: { where: { id?: string } }) => where.id ? (where.id === "legacy" ? { id: "legacy" } : null) : { id: "primary" },
+      },
       organization: { update: async ({ data }: { data: { monthlySubmissions: number; usageMonth: Date } }) => { count = data.monthlySubmissions; usageMonth = data.usageMonth; } },
     } as unknown as Prisma.TransactionClient;
     await checkQuota(tx, "workspace", "forms");
-    await checkQuota(tx, "workspace", "submissions");
-    assert.equal(count, 100);
-    await assert.rejects(() => checkQuota(tx, "workspace", "submissions"), { status: 429 });
+    used = 1;
+    await assert.rejects(() => checkQuota(tx, "workspace", "forms"), { status: 429 });
+    await checkQuota(tx, "workspace", { submissionFormId: "primary" });
+    await checkQuota(tx, "workspace", { submissionFormId: "legacy" });
+    await assert.rejects(() => checkQuota(tx, "workspace", { submissionFormId: "paid-extra" }), { status: 403 });
+    assert.equal(count, 102);
     plan = "PRO";
-    await checkQuota(tx, "workspace", "submissions");
-    assert.equal(count, 101);
-    plan = "FREE";
+    await checkQuota(tx, "workspace", "forms");
+    await checkQuota(tx, "workspace", { submissionFormId: "paid-extra" });
+    assert.equal(count, 103);
     usageMonth = new Date("2020-01-01T00:00:00Z");
-    assert.equal(usageSummary({ id: "workspace", plan, usageMonth, monthlySubmissions: count }).count, 0);
-    await checkQuota(tx, "workspace", "submissions");
+    assert.equal(usageSummary({ usageMonth, monthlySubmissions: count }).count, 0);
+    await checkQuota(tx, "workspace", { submissionFormId: "paid-extra" });
     assert.equal(count, 1);
   } finally { process.env = original; }
 });
@@ -49,17 +57,6 @@ test("production Dodo test billing is confined to the configured workspace", asy
     assert.equal(dodoConfigured("workspace"), true);
     assert.equal(billingConfigured("other"), false);
     assert.equal(dodoConfigured("other"), false);
-    const organization = { id: "other", plan: "FREE" as const, usageMonth: monthStart(), monthlySubmissions: 100 };
-    assert.equal(usageSummary(organization).limit, Infinity);
-    assert.equal(usageSummary({ ...organization, id: "workspace" }).limit, 100);
-    let count = 100;
-    const tx = {
-      $queryRaw: async () => [organization],
-      organization: { update: async ({ data }: { data: { monthlySubmissions: number } }) => { count = data.monthlySubmissions; } },
-    } as unknown as Prisma.TransactionClient;
-    await checkQuota(tx, "other", "submissions");
-    assert.equal(count, 101);
-    await assert.rejects(() => checkQuota(tx, "workspace", "submissions"), { status: 429 });
     delete process.env.DODO_PAYMENTS_API_KEY;
     delete process.env.DODO_PAYMENTS_WEBHOOK_KEY;
     delete process.env.DODO_PRO_PRODUCT_ID;
