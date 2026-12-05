@@ -138,16 +138,14 @@ Add or extend a test whenever you change permissions, validation, the public API
 
 The app lives in `/var/www/d3crm-v3`, owned by the `d3crm` user. It runs under that user's own pm2 daemon (`PM2_HOME=/var/lib/d3crm/.pm2`) as the process `d3crm`, which runs `next start` on `127.0.0.1:3000` behind https://d3crm.tech. A separate root pm2 daemon runs unrelated apps; never touch it.
 
-**Run every command as `d3crm`, never as root.** Root-owned files in `.git` break the next `git pull` ("failed to write object").
+**Run every command as `d3crm`, never as root.** Production builds only a clean checkout at the exact commit fetched from `origin/main`. Push application changes through the repository. Keep production environment files on the server. The deployment script stops on local edits, untracked files, unexpected ignored files, and server-only commits.
 
 ```bash
 sudo -u d3crm -H bash -lc 'set -eo pipefail
-  cd /var/www/d3crm-v3 && export PM2_HOME=/var/lib/d3crm/.pm2
-  git pull --ff-only origin main
-  rm -rf /var/lib/d3crm/next-backup && cp -a .next /var/lib/d3crm/next-backup
-  pnpm install --frozen-lockfile
-  pnpm build
-  pm2 reload d3crm --update-env'
+  cd /var/www/d3crm-v3
+  git fetch origin main
+  deploy_script=$(git show FETCH_HEAD:scripts/deploy-vps.sh)
+  bash -c "$deploy_script"'
 ```
 
-To roll back, check out the previous commit, restore `/var/lib/d3crm/next-backup` to `.next`, and run `pm2 reload d3crm`. After a deploy, check that `/`, `/sign-in`, and https://d3crm.tech return 200, then read `pm2 logs d3crm --err --lines 20 --nostream`.
+The script records the reloaded commit in `/var/lib/d3crm/deployed-revision`. After a deploy, check that `/` and `/sign-in` return 200 on https://d3crm.tech, then read `pm2 logs d3crm --err --lines 20 --nostream` with the same `PM2_HOME`. To roll back, check out the previous deployed commit, restore `/var/lib/d3crm/next-backup` to `.next`, reload `d3crm`, and update the revision file after a successful reload. Return to a clean `main` before the next normal deploy.
