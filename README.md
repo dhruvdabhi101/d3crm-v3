@@ -79,6 +79,8 @@ Owners/admins can open **Connect website** on a form or use the wizard immediate
 
 The wizard generates complete HTML/JavaScript or JavaScript for an existing form element ID. Existing form controls must have the exact schema field names. The generated handler validates inputs, converts number/checkbox values, prevents simultaneous submits, preserves answers on failures, and includes campaign context. It uses ordinary JavaScript, not native platform plugins; check your website builder's custom-code support. Install one handler, replacing the test script with the live script rather than keeping both.
 
+In **Live** mode, you can add a thank-you page path such as `/thank-you`. The copied code opens that page on the same website after a successful submission. Leave the field blank for an inline confirmation. Test mode stays on the form so you can read the result.
+
 Test mode posts to `/api/v1/forms/{slug}/verify`. It checks the current key, live status, browser-origin policy, schema, and metadata without creating an enquiry, consuming submission quota, assigning a lead, or sending an email/webhook. Public tests are throttled and record a schema-versioned endpoint-check event. The authenticated dashboard check validates a sample for the entered website origin; it does not fetch the website, prove code is installed there, or verify notification delivery. Use the generated test code on the real website to exercise CORS, then switch to live mode. **Endpoint checked** and **Last enquiry received** are deliberately separate signals. Schema edits and key rotations clear prior check status.
 
 ### File uploads

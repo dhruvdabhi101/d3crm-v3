@@ -13,7 +13,7 @@ import { AgentKit } from "@/components/agent-kit";
 import { CopyButton } from "@/components/copy-button";
 import { checkConnection } from "@/lib/actions/integration";
 import { buildIntegrationPrompt } from "@/lib/forms/agent";
-import { fetchExample, websiteSnippet } from "@/lib/forms/integration";
+import { fetchExample, thankYouPagePath, websiteSnippet } from "@/lib/forms/integration";
 import type { FormSchema } from "@/lib/forms/types";
 
 type Route = "agent" | "snippet" | "developer";
@@ -38,13 +38,15 @@ export function IntegrationWizard({ id, name, endpoint, schema, origins, keyPref
   const [formId, setFormId] = useState(`d3crm-${id}`);
   const [format, setFormat] = useState<"html" | "javascript">("html");
   const [test, setTest] = useState(true);
+  const [thankYouPage, setThankYouPage] = useState("");
   const [lastCheck, setLastCheck] = useState<string | null>(null);
   const [result, setResult] = useState<{ error?: string; success?: string }>({});
   const [furthest, setFurthest] = useState(0);
   const [pending, startTransition] = useTransition();
   const validId = /^[A-Za-z][A-Za-z0-9_-]{0,79}$/.test(formId);
+  const invalidThankYouPage = !test && Boolean(thankYouPage.trim()) && !thankYouPagePath(thankYouPage);
   const trimmedKey = key.trim();
-  const snippet = websiteSnippet({ endpoint, key: trimmedKey || "YOUR_FORM_KEY", name, schema, formId, format, test });
+  const snippet = websiteSnippet({ endpoint, key: trimmedKey || "YOUR_FORM_KEY", name, schema, formId, format, test, thankYouPage });
   const verifiedAt = lastCheck ?? checkedAt;
   const chosen = routes.find(item => item.value === route)!;
   const done = [furthest > 0, Boolean(trimmedKey && origin.trim()), furthest > 2, Boolean(verifiedAt || latestAt)];
@@ -109,8 +111,23 @@ export function IntegrationWizard({ id, name, endpoint, schema, origins, keyPref
             <Label className="field"><span>Form element ID</span><Input value={formId} maxLength={80} onChange={event => setFormId(event.target.value)} /></Label>
           </div>
           {!validId && <Alert variant="destructive" role="alert" className="form-error"><AlertDescription>Use an element ID starting with a letter, followed by letters, numbers, underscores, or hyphens.</AlertDescription></Alert>}
+          {!test && <Label className="field">
+            <span>Thank-you page (optional)</span>
+            <Input
+              value={thankYouPage}
+              maxLength={2048}
+              placeholder="/thank-you"
+              aria-describedby={invalidThankYouPage ? "thank-you-help thank-you-error" : "thank-you-help"}
+              aria-invalid={invalidThankYouPage || undefined}
+              onChange={event => setThankYouPage(event.target.value)}
+            />
+            <small id="thank-you-help">Enter a path on your website. Leave it blank to show a confirmation below the form.</small>
+          </Label>}
+          {invalidThankYouPage && <Alert id="thank-you-error" variant="destructive" role="alert" className="form-error">
+            <AlertDescription>Enter a path starting with one slash, such as /thank-you.</AlertDescription>
+          </Alert>}
           <div className="code-frame">
-            <div className="code-frame-bar"><span>{test ? "Test mode · no enquiry is created" : "Live mode · real enquiries"}</span>{validId && <CopyButton primary value={snippet} label="Copy code" />}</div>
+            <div className="code-frame-bar"><span>{test ? "Test mode · no enquiry is created" : "Live mode · real enquiries"}</span>{validId && !invalidThankYouPage && <CopyButton primary value={snippet} label="Copy code" />}</div>
             <pre className="code-block"><code>{snippet}</code></pre>
           </div>
           {test && <p className="guide-aside">Once the test message appears on your site, switch to Live, copy the code again, and replace the test version.</p>}

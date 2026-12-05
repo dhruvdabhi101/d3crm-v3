@@ -6,6 +6,55 @@ import { clientInput } from "../workspaces.ts";
 import { routingInput } from "../assignment.ts";
 import type { FormSchema } from "./types.ts";
 
+test("a generated snippet opens the thank-you page only on live success", async () => {
+  const schema: FormSchema = { version: 1, fields: [{ id: "name", label: "Name", type: "text", required: true }] };
+  for (const { testMode, status, path, expected } of [
+    { testMode: false, status: 201, path: "/thank-you?from=form#next", expected: "https://client.example/thank-you?from=form#next" },
+    { testMode: false, status: 422, path: "/thank-you", expected: undefined },
+    { testMode: true, status: 200, path: "/thank-you", expected: undefined },
+    { testMode: false, status: 201, path: "//other.example/thank-you", expected: undefined },
+    { testMode: false, status: 201, path: "/\\other.example/thank-you", expected: undefined },
+    { testMode: false, status: 201, path: "", expected: undefined },
+  ]) {
+    let submit: ((event: { preventDefault: () => void }) => Promise<void>) | undefined;
+    let destination: string | undefined;
+    let reset = false;
+    const result = { setAttribute() {}, textContent: "" };
+    class MockForm {
+      get elements() { return { namedItem: () => null }; }
+      querySelector() { return result; }
+      querySelectorAll() { return []; }
+      reportValidity() { return true; }
+      reset() { reset = true; }
+      addEventListener(event: string, listener: typeof submit) {
+        if (event === "submit") submit = listener;
+      }
+    }
+    const script = new Script(websiteSnippet({
+      endpoint: "https://crm.example/api/v1/forms/contact/submissions",
+      key: "publishable", name: "Contact", schema, formId: "contact", format: "javascript", test: testMode, thankYouPage: path,
+    }));
+    script.runInNewContext({
+      document: { getElementById: () => new MockForm(), referrer: "" },
+      HTMLFormElement: MockForm,
+      FormData: class extends FormData {
+        constructor() {
+          super();
+          this.set("name", "Ada");
+        }
+      },
+      URLSearchParams,
+      location: { origin: "https://client.example", pathname: "/contact", search: "", assign: (url: string) => { destination = url; } },
+      fetch: async () => new Response(JSON.stringify(status === 422 ? { error: "Check your enquiry." } : { ok: true }), { status }),
+    });
+    assert.ok(submit);
+    await submit({ preventDefault() {} });
+    assert.equal(destination, expected);
+    assert.equal(reset, !testMode && status === 201);
+    assert.equal(result.textContent, status === 422 ? "Check your enquiry." : testMode ? "Connection checked. No enquiry was created." : "Thank you. Your enquiry was received.");
+  }
+});
+
 test("client creation validates website origins and routing rejects invalid selections", () => {
   assert.deepEqual(clientInput(" Client ", "https://client.example/contact?secret=x"), { name: "Client", clientWebsite: "https://client.example" });
   for (const website of ["javascript:alert(1)", "https://name:password@client.example", "invalid"]) assert.throws(() => clientInput("Client", website));

@@ -7,9 +7,15 @@ export function sampleAnswers(schema: FormSchema) {
 
 function html(value: string) { return value.replaceAll("&", "&amp;").replaceAll('"', "&quot;").replaceAll("<", "&lt;").replaceAll(">", "&gt;"); }
 
-export function websiteSnippet({ endpoint, key, name, schema, formId, format, test }: { endpoint: string; key: string; name: string; schema: FormSchema; formId: string; format: "html" | "javascript"; test: boolean }) {
+export function thankYouPagePath(value: string) {
+  const path = value.trim();
+  return /^\/(?![/\\])/.test(path) && !/[\\\s]/.test(path) ? path : null;
+}
+
+export function websiteSnippet({ endpoint, key, name, schema, formId, format, test, thankYouPage = "" }: { endpoint: string; key: string; name: string; schema: FormSchema; formId: string; format: "html" | "javascript"; test: boolean; thankYouPage?: string }) {
   const hasFiles = schema.fields.some(field => field.type === "file");
-  const config = JSON.stringify({ endpoint: test ? endpoint.replace(/\/submissions$/, "/verify") : endpoint, key, fields: schema.fields, formId, test }).replaceAll("<", "\\u003c");
+  const redirect = test ? null : thankYouPagePath(thankYouPage);
+  const config = JSON.stringify({ endpoint: test ? endpoint.replace(/\/submissions$/, "/verify") : endpoint, key, fields: schema.fields, formId, test, redirect }).replaceAll("<", "\\u003c");
   const js = `(() => {
   const config = ${config};
   const form = document.getElementById(config.formId);
@@ -75,7 +81,10 @@ export function websiteSnippet({ endpoint, key, name, schema, formId, format, te
         throw new Error(reply.error || "Unable to submit. Please try again.");
       }
       result.textContent = config.test ? "Connection checked. No enquiry was created." : "Thank you. Your enquiry was received.";
-      if (!config.test) HTMLFormElement.prototype.reset.call(form);
+      if (!config.test) {
+        HTMLFormElement.prototype.reset.call(form);
+        if (config.redirect) location.assign(location.origin + config.redirect);
+      }
     } catch (error) {
       result.textContent = error instanceof Error ? error.message : "Network error. Please try again.";
     } finally {
