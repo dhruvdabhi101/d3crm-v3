@@ -158,7 +158,7 @@ export const blogPosts = [
       {
         title: "Who is responsible once it lands?",
         paragraphs: [
-          "In d3CRM, your team can see the enquiry's assignee, status, notes, and follow-up date in one inbox. When a visitor comes back using the same email address, teammates can check earlier enquiries in the same workspace before replying. This helps when several people handle quotes or enquiries for the same business.",
+          "Forminit's inbox includes internal notes, and its workflows can update a submission's status. In d3CRM, your team can see the enquiry's assignee, status, notes, and follow-up date in one inbox. When a visitor comes back using the same email address, teammates can check earlier enquiries in the same workspace before replying.",
         ],
       },
       {
@@ -172,6 +172,7 @@ export const blogPosts = [
     sources: [
       { title: "Getform's name change", href: "https://forminit.com/blog/getform-is-now-forminit/" },
       { title: "Forminit's form backend and workflows", href: "https://forminit.com/docs/why-forminit/" },
+      { title: "Forminit's inbox features by plan", href: "https://forminit.com/pricing/" },
     ],
   },
 ] as const;
