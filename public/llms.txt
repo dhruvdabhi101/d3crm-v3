@@ -10,6 +10,9 @@
 - [Guides](/guides): Public setup and lead management documentation.
 - [Blog](/blog): Articles on website enquiries, form backends, and follow-up.
 - [A Formspree alternative for teams that follow up on enquiries](/blog/formspree-alternative-for-enquiry-follow-up): When a form backend is enough and when a shared enquiry inbox with owners and follow-up dates is needed.
+- [Basin vs d3CRM for client website enquiries](/blog/basin-vs-d3crm-for-client-website-enquiries): Client handoffs, file uploads, and follow-up.
+- [Web3Forms vs d3CRM for contact forms](/blog/web3forms-vs-d3crm-for-contact-forms): HTML setup, thank-you pages, and email delivery compared with a shared enquiry inbox.
+- [Forminit (formerly Getform) vs d3CRM](/blog/forminit-getform-vs-d3crm): Submission automations, assignment, and what to check before switching.
 - [Connect website forms](/guides/connect-website-forms): Field matching, origins, test mode, and live mode.
 - [Manage client enquiries](/guides/manage-client-enquiries): Separate workspaces, roles, routing, and handover.
 - [Follow up on website leads](/guides/follow-up-website-leads): Statuses, assignments, drafts, and the UTC agenda.
