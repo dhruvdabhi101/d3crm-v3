@@ -1,7 +1,7 @@
 export const blogPosts = [
   {
     slug: "formspree-alternative-for-enquiry-follow-up",
-    title: "A Formspree alternative for teams that follow up on enquiries",
+    title: "Formspree alternative for following up on enquiries",
     published: "2026-11-29",
     updated: "2026-12-05",
     description: "Formspree gets form submissions into an inbox. d3CRM also gives each enquiry an owner, a status, and a follow-up date. Here is how to choose.",
@@ -66,7 +66,7 @@ export const blogPosts = [
         ],
       },
     ],
-    related: "connect-website-forms",
+    related: "reduce-contact-form-spam",
     sources: [
       { title: "Formspree file upload limits", href: "https://help.formspree.io/articles/building-your-form/file-uploads/" },
       { title: "Formspree's Google Sheets integration", href: "https://help.formspree.io/articles/plugins/use-google-sheets-to-send-your-submissions-to-a-spreadsheet" },
@@ -100,7 +100,7 @@ export const blogPosts = [
         ],
       },
     ],
-    related: "connect-website-forms",
+    related: "manage-client-enquiries",
     sources: [
       { title: "How Basin works", href: "https://docs.usebasin.com/getting-started/how-basin-works/" },
       { title: "Basin's file upload limits", href: "https://docs.usebasin.com/creating-forms/file-uploads/" },
@@ -134,7 +134,7 @@ export const blogPosts = [
         ],
       },
     ],
-    related: "connect-website-forms",
+    related: "contact-form-emails-not-arriving",
     sources: [
       { title: "Web3Forms plans and features", href: "https://web3forms.com/pricing" },
       { title: "Web3Forms custom redirects", href: "https://docs.web3forms.com/getting-started/customizations/redirection" },

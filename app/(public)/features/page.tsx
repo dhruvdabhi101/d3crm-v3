@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import Link from "next/link";
 import { publicMetadata } from "@/lib/site/seo";
 
-export const metadata = publicMetadata("Website enquiry CRM for teams and agencies", "Connect website forms, assign enquiries, manage a shared pipeline, and schedule lead follow-ups in separate client workspaces with d3CRM.", "/features");
+export const metadata = publicMetadata("Shared enquiry inbox, assignment, and follow-up features", "Connect website forms, assign enquiries, manage a shared pipeline, and schedule lead follow-ups in separate client workspaces with d3CRM.", "/features");
 
 const features = [
   ["Website contact forms", "Create a form or connect an existing one with generated HTML and JavaScript."],
