@@ -23,7 +23,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
         <p className="notice verification-banner">Your email is not verified. <Link href="/settings">Verify email</Link></p>
       )}
       {renotice && (
-        <p className="notice renotice-banner">The account notice has changed. <Link href="/settings/privacy">Review and confirm it</Link></p>
+        <p className="notice renotice-banner">The account notice has changed. <Link href="/settings/privacy">Review and confirm</Link></p>
       )}
       {children}
     </AppShell>

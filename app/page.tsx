@@ -29,7 +29,7 @@ const SOFTWARE = {
 const WAYS = [
   { icon: Bot, title: "Ask your AI coding agent", text: "Copy one prompt. It names your form, its fields and the rules." },
   { icon: CodeXml, title: "Paste a ready-made form", text: "For site builders that allow custom HTML and JavaScript." },
-  { icon: UserRound, title: "Send it to a developer", text: "The address, the key and an example, ready to forward." },
+  { icon: UserRound, title: "Send it to a developer", text: "The address and an example, ready to forward with your key." },
 ];
 
 const CLIENTS = [
@@ -73,8 +73,8 @@ export default function Home() {
 
         <Part
           id="product"
-          title="Every enquiry has an owner and a date"
-          text="No more “did anyone answer her?”. Each enquiry says who takes care of it, where it stands and when to go back to it. Notes stay with it."
+          title="Give every enquiry an owner and a date"
+          text="No more “did anyone answer her?”. You see who takes care of it, where it stands and when to go back to it. Notes stay with it."
           link={<Link className="link" href="/features">See the workflow <ArrowRight size={14} aria-hidden="true" /></Link>}
         >
           <div className="home-panel home-record">

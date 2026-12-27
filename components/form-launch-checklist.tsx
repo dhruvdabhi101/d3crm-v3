@@ -23,7 +23,6 @@ export function FormLaunchChecklist() {
     <section className="site-checklist" aria-label="Interactive form launch checklist">
       <div className="site-progress">
         <p role="status">{done}</p>
-        {/* The shared Progress keeps the value to itself, so it is said here for screen readers. */}
         <Progress
           className="track"
           value={percent}

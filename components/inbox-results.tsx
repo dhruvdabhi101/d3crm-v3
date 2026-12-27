@@ -100,9 +100,10 @@ export function InboxResults({ leads, members, canWrite }: { leads: InboxLead[];
           )}
           <div className="inbox-line" aria-hidden="true">
             <span className="inbox-what">Enquiry</span>
+            <span className="inbox-status">Status</span>
             <span className="inbox-form">Form</span>
             <span className="inbox-assignee">Assigned to</span>
-            <span className="inbox-due">Follow-up</span>
+            <span className="inbox-due">Follow-up, UTC</span>
             <span className="inbox-received">Received, UTC</span>
           </div>
         </div>
@@ -135,10 +136,6 @@ export function InboxResults({ leads, members, canWrite }: { leads: InboxLead[];
 function InboxLine({ lead }: { lead: InboxLead }) {
   return (
     <Link className="inbox-line" href={`/submissions/${lead.id}`}>
-      <span className="inbox-status" title={statusLabel(lead.status)}>
-        <LeadStatusIcon status={lead.status} />
-        <span className="sr-only">{statusLabel(lead.status)}</span>
-      </span>
       <span className="inbox-what">
         <strong>{lead.name}</strong>
         {!lead.read && (
@@ -146,7 +143,15 @@ function InboxLine({ lead }: { lead: InboxLead }) {
             <span className="sr-only">Unread</span>
           </span>
         )}
-        <span className="inbox-words">{lead.words}</span>
+        <span className="inbox-words">
+          {/* On a phone the status has no column of its own. */}
+          <span className="inbox-state" aria-hidden="true">{statusLabel(lead.status)} · </span>
+          {lead.words}
+        </span>
+      </span>
+      <span className="inbox-status stage">
+        <LeadStatusIcon status={lead.status} />
+        <span>{statusLabel(lead.status)}</span>
       </span>
       <span className="inbox-form" title={lead.formName}>{lead.formName}</span>
       <span className="inbox-assignee" title={lead.assigneeName ?? undefined} data-none={lead.assigneeName ? undefined : ""}>

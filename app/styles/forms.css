@@ -431,14 +431,10 @@
       display: none;
     }
     .forms-list th:nth-child(2) {
-      width: 112px;
+      width: 116px;
     }
     .forms-list th:last-child {
-      width: 92px;
-    }
-    .forms-list .tag {
-      white-space: normal;
-      max-width: 100%;
+      width: 82px;
     }
 
     .form-contract li {

@@ -10,6 +10,7 @@ export function WeeklyActivity({ days, total, won, demo = false }: WeeklyActivit
   return (
     <Group
       title={demo ? "Sample week" : "Last 7 days"}
+      count={demo ? undefined : "UTC"}
       action={!demo && <Button asChild variant="ghost"><Link href={`/reports?from=${days[0]?.day ?? ""}&to=${last ?? ""}`}>Reports</Link></Button>}
     >
       <div className="week">

@@ -14,20 +14,20 @@
     padding-right: var(--gutter);
   }
   .clients .client-access {
-    width: 80px;
+    width: 72px;
   }
   .clients .client-more {
-    width: 88px;
+    width: 78px;
   }
   .clients .client-count {
-    width: 96px;
+    width: 84px;
   }
   .clients .client-last {
-    width: 150px;
+    width: 142px;
     color: var(--soft);
   }
   .clients th.client-open {
-    width: calc(200px + var(--gutter));
+    width: calc(188px + var(--gutter));
   }
   /* A client's name is read in full; the address beside it may be cut short. */
   .clients .client-name {

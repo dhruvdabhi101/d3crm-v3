@@ -52,13 +52,13 @@ export function EnquiryDeskPreview() {
               <div className="story-thanks" role="status">
                 <Check size={18} aria-hidden="true" />
                 <p>Thank you. We will write to you soon.</p>
-                <Button type="button" variant="outline" onClick={() => setSent(false)}>Send another one</Button>
+                <Button type="button" variant="outline" autoFocus onClick={() => setSent(false)}>Send another one</Button>
               </div>
             ) : (
               <>
                 <Label className="field">
                   <span>Your name</span>
-                  <Input name="name" defaultValue="Maya Reynolds" maxLength={60} autoComplete="off" />
+                  <Input name="name" defaultValue="Maya Reynolds" maxLength={60} autoComplete="off" autoFocus={enquiries.length > SAMPLE.length} />
                 </Label>
                 <Label className="field">
                   <span>What do you need?</span>

@@ -62,6 +62,7 @@ export default async function DashboardPage() {
       </section>
       <Group
         title="Next follow-ups"
+        count="UTC"
         action={<Button asChild variant="ghost"><Link href="/follow-ups?period=all">All follow-ups</Link></Button>}
         hint={followUps.length ? undefined : "Nothing is planned. Open an enquiry to set the date of its next step."}
       >
@@ -70,7 +71,7 @@ export default async function DashboardPage() {
           const day = lead.followUpAt!.toISOString().slice(0, 10);
           return (
             <Row key={lead.id} href={`/submissions/${lead.id}`} title={title} sub={[more, lead.form.name].filter(Boolean).join(" · ")} icon={<LeadStatusIcon status={lead.status} />}>
-              <time dateTime={day} className={day < todayDay ? "danger" : undefined} title="Dates are in UTC">
+              <time dateTime={day} className={day < todayDay ? "danger" : undefined}>
                 {day < todayDay ? `Overdue, ${shortDay(lead.followUpAt!)}` : day === todayDay ? "Today" : shortDay(lead.followUpAt!)}
               </time>
             </Row>

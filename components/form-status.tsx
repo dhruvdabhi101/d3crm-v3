@@ -6,6 +6,7 @@ import { NativeSelect } from "@/components/ui/native-select";
 import { Button } from "@/components/ui/button";
 import { updateFormStatus } from "@/lib/actions/forms";
 import { toast } from "@/components/ui/toast";
+import { keepingFields } from "@/components/use-kept-form";
 export function FormStatusControl({ id, status }: { id: string; status: string }) {
   const [value, setValue] = useState(status);
   const [state, action, pending] = useActionState(async (_: { error?: string }, data: FormData) => {
@@ -18,12 +19,12 @@ export function FormStatusControl({ id, status }: { id: string; status: string }
     }
   }, {});
   return (
-    <form action={action} className="form">
+    <form action={action} onSubmit={keepingFields(action)} className="form">
       <input type="hidden" name="id" value={id} />
       <div className="form-availability">
         <Label className="field">
           <span>Availability</span>
-          <NativeSelect name="status" value={value} onChange={(e) => setValue(e.target.value)}>
+          <NativeSelect aria-label="Availability" name="status" value={value} onChange={(e) => setValue(e.target.value)}>
             <option value="LIVE">Live</option>
             <option value="DRAFT">Draft</option>
             <option value="ARCHIVED">Archived</option>

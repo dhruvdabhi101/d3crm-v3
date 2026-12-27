@@ -28,6 +28,7 @@
     color: var(--soft);
   }
   .entry {
+    position: relative;
     display: flex;
     align-items: center;
     gap: 10px;
@@ -36,7 +37,7 @@
     border-bottom: 1px solid var(--line);
   }
   @media (hover: hover) and (pointer: fine) {
-    .entry:has(> .what > :is(a, button):hover) {
+    .entry:has(> .what > :is(a, button)):hover {
       background: var(--hover);
     }
   }
@@ -59,8 +60,15 @@
   .entry > .what > small {
     flex: 1 2 0;
   }
-  .entry > .what > :is(a, button) {
+  /* The whole row opens it. What else can be pressed in the row lies above. */
+  .entry > .what > :is(a, button)::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+  }
+  .entry > .meta :is(a, button, input, select, label) {
     position: relative;
+    z-index: 1;
   }
   .entry > .what > button {
     text-align: left;
@@ -314,11 +322,6 @@
       display: -webkit-box;
       -webkit-box-orient: vertical;
       -webkit-line-clamp: 2;
-    }
-    .entry > .what > a::after {
-      content: "";
-      position: absolute;
-      inset: -8px 0;
     }
   }
 }

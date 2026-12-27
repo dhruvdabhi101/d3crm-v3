@@ -67,9 +67,10 @@ export function AppNav({ user, organizationId, organizations, canAdmin }: AppNav
       {group.items.filter(item => !item.admin || canAdmin).map(item => link(item, size))}
     </div>
   ));
+  const role = organizations.find(item => item.id === organizationId)?.role.toLowerCase();
   const account = (
     <>
-      <div className="who" title={user.email}>{user.name}</div>
+      <div className="who" title={user.email}>{user.name}{role && <span> · {role}</span>}</div>
       <button type="button" onClick={() => signOut({ callbackUrl: "/sign-in" })}>
         <LogOut size={16} strokeWidth={1.75} aria-hidden="true" />
         Sign out

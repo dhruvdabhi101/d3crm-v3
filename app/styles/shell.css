@@ -138,6 +138,8 @@
     align-items: center;
     gap: 6px;
     flex: 1;
+    /* Where two lines are needed, the actions move down before the title is cut. */
+    min-width: 116px;
   }
   .bar .crumb > a {
     flex: none;
@@ -264,7 +266,7 @@
       display: none;
     }
     /* A record's name gets its own line, so it can be read in full. */
-    .bar:has(.crumb > a) {
+    .bar {
       flex-wrap: wrap;
     }
     .bar .crumb:has(> a) {

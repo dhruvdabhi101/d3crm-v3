@@ -31,3 +31,27 @@ test("the demo has dates of this week, keeps changes and can be reset", async ({
   await page.getByRole("button", { name: "Reset demo" }).click();
   await expect(page.getByRole("region", { name: "New" })).toContainText("Olivia Chen");
 });
+
+test("a date in the demo counts once it is finished, and the keyboard keeps its place", async ({ page }) => {
+  await page.goto("/demo", { waitUntil: "networkidle" });
+  const pages = page.getByRole("navigation", { name: "Demo navigation" });
+  await pages.getByRole("button", { name: "Follow-ups" }).click();
+  const date = page.getByLabel("Follow-up for Priya Shah");
+  const before = await date.inputValue();
+  await date.focus();
+  await page.keyboard.type("0");
+  await expect(date).toBeFocused();
+  await page.keyboard.press("Backspace"); // a date with a missing part is no date: the old one comes back
+  await page.getByRole("heading", { name: "Follow-ups", level: 1 }).click();
+  await expect(date).toHaveValue(before);
+  await date.fill("2020-01-15");
+  await date.press("Enter");
+  await expect(page.getByRole("region", { name: "Overdue" }).getByLabel("Follow-up for Priya Shah")).toBeFocused();
+
+  await pages.getByRole("button", { name: "Inbox" }).click();
+  const name = page.getByRole("button", { name: "Olivia Chen" });
+  await page.locator(".entry", { hasText: "Olivia Chen" }).click(); // anywhere in the row, not only on the name
+  await expect(page.getByRole("dialog", { name: "Olivia Chen" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(name).toBeFocused();
+});

@@ -2,7 +2,7 @@
 
 import { ArrowRight, CalendarDays, Columns3, Inbox, LayoutDashboard, List, RotateCcw, Search } from "lucide-react";
 import Link from "next/link";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useRef, useState } from "react";
 import { Brand } from "@/components/brand";
 import { LeadStatus, LeadStatusIcon } from "@/components/lead-status";
 import { Empty, Group, Page } from "@/components/page";
@@ -35,6 +35,7 @@ export function ProductDemo({ today }: { today: string }) {
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState("");
   const [selectedId, setSelectedId] = useState<number | null>(null);
+  const opener = useRef<HTMLElement | null>(null);
 
   const selected = leads.find(lead => lead.id === selectedId);
   const unread = leads.filter(lead => !lead.read).length;
@@ -45,8 +46,14 @@ export function ProductDemo({ today }: { today: string }) {
 
   const update = (id: number, values: Partial<DemoLead>) => setLeads(current => current.map(lead => lead.id === id ? { ...lead, ...values } : lead));
   function open(lead: DemoLead) {
+    opener.current = document.activeElement as HTMLElement | null;
     setSelectedId(lead.id);
     update(lead.id, { read: true });
+  }
+  /** Back to the name that was pressed. A card that changed its column is a new one. */
+  function returnFocus() {
+    const before = opener.current;
+    (before?.isConnected ? before : document.querySelector<HTMLElement>(`[data-lead="${before?.dataset.lead}"]`))?.focus();
   }
   function reset() {
     setLeads(demoLeads(today));
@@ -158,7 +165,7 @@ export function ProductDemo({ today }: { today: string }) {
                       <header><LeadStatus status={stage} /><span className="count">{cards.length}</span></header>
                       {cards.map(lead => (
                         <article className="card" key={lead.id}>
-                          <button type="button" className="open" onClick={() => open(lead)}>{lead.name}</button>
+                          <button type="button" className="open" data-lead={lead.id} onClick={() => open(lead)}>{lead.name}</button>
                           <small>{lead.company}</small>
                           <p className="demo-says">{lead.message}</p>
                           <NativeSelect aria-label={`Status for ${lead.name}`} value={lead.status} onChange={event => update(lead.id, { status: event.target.value as DemoLead["status"] })}>
@@ -185,7 +192,7 @@ export function ProductDemo({ today }: { today: string }) {
               ].filter(({ rows }) => rows.length).map(({ title, rows }) => (
                 <Group key={title} title={title} count={rows.length}>
                   {rows.map(lead => line(lead, (
-                    <Input type="date" className="demo-date" aria-label={`Follow-up for ${lead.name}`} value={lead.followUp} onChange={event => update(lead.id, { followUp: event.target.value })} />
+                    <FollowUpDate key={lead.followUp} lead={lead} onChange={followUp => update(lead.id, { followUp })} />
                   )))}
                 </Group>
               ))
@@ -199,7 +206,7 @@ export function ProductDemo({ today }: { today: string }) {
       </main>
 
       <Sheet open={selectedId !== null} onOpenChange={next => { if (!next) setSelectedId(null); }}>
-        <SheetContent>
+        <SheetContent onCloseAutoFocus={event => { event.preventDefault(); returnFocus(); }}>
           {selected && (
             <>
               <SheetHeader>
@@ -242,12 +249,37 @@ export function ProductDemo({ today }: { today: string }) {
   );
 }
 
+/** The row moves to another group with its date, so the date counts once it is finished. */
+function FollowUpDate({ lead, onChange }: { lead: DemoLead; onChange: (day: string) => void }) {
+  const [draft, setDraft] = useState(lead.followUp);
+  function finish(input: HTMLInputElement) {
+    if (input.validity.badInput || !draft) setDraft(lead.followUp);
+    else if (draft !== lead.followUp) onChange(draft);
+  }
+  return (
+    <Input
+      type="date"
+      className="demo-date"
+      aria-label={`Follow-up for ${lead.name}`}
+      value={draft}
+      onChange={event => setDraft(event.target.value)}
+      onBlur={event => finish(event.currentTarget)}
+      onKeyDown={event => {
+        if (event.key !== "Enter") return;
+        const { ariaLabel } = event.currentTarget;
+        finish(event.currentTarget);
+        requestAnimationFrame(() => document.querySelector<HTMLInputElement>(`[aria-label="${ariaLabel}"]`)?.focus());
+      }}
+    />
+  );
+}
+
 function LeadLine({ lead, onOpen, children }: { lead: DemoLead; onOpen: () => void; children: ReactNode }) {
   return (
     <div className="entry" data-unread={lead.read ? undefined : ""}>
       <span className="mark"><LeadStatusIcon status={lead.status} /></span>
       <div className="what">
-        <button type="button" onClick={onOpen}>{lead.name}</button>
+        <button type="button" data-lead={lead.id} onClick={onOpen}>{lead.name}</button>
         <small>{lead.company} · {lead.message}</small>
       </div>
       <div className="meta">{children}</div>

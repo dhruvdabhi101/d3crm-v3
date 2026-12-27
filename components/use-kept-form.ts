@@ -10,11 +10,20 @@ type Options = {
 };
 
 /**
- * A server action behind a form that keeps what was typed. React empties a form after its
- * action runs, even when the answer is a problem, so the data is sent from the submit event.
- * `action` stays on the form so that a submit made before the page is ready is never sent
- * as a GET with the fields in the address.
+ * For `onSubmit`, beside `action` on the same form. React empties a form after its action runs:
+ * a select shows its first option again and a box its first tick, whatever the state says, and
+ * the next save sends that. Sent from the submit event, the form stays as it is. `action` stays
+ * on the form for a submit made before the page is ready.
  */
+export function keepingFields(action: (data: FormData) => void) {
+  return (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const data = new FormData(event.currentTarget);
+    startTransition(() => action(data));
+  };
+}
+
+/** A server action behind a form that keeps what was typed, also when the answer is a problem. */
 export function useKeptForm(serverAction: (state: Result, data: FormData) => Promise<Result>, options: Options = {}) {
   const [state, action, pending] = useActionState(serverAction, {});
   const ref = useRef<HTMLFormElement>(null);
@@ -29,9 +38,5 @@ export function useKeptForm(serverAction: (state: Result, data: FormData) => Pro
   function send(data: FormData) {
     startTransition(() => action(data));
   }
-  function onSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    send(new FormData(event.currentTarget));
-  }
-  return { state, pending, send, form: { ref, action, onSubmit } };
+  return { state, pending, send, form: { ref, action, onSubmit: keepingFields(action) } };
 }

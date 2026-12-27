@@ -2,7 +2,7 @@
 
 import { Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { startTransition, useActionState, useEffect, useState, type FormEvent } from "react";
+import { useActionState, useEffect, useState } from "react";
 import { useConfirm } from "@/components/ui-providers";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -12,20 +12,9 @@ import { Label } from "@/components/ui/label";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "@/components/ui/toast";
+import { keepingFields } from "@/components/use-kept-form";
 import { addSubmissionNote, deleteSubmission, updateSubmission } from "@/lib/actions/submissions";
 import { LEAD_STATUSES, statusLabel } from "@/lib/leads";
-
-/**
- * React empties a form once its action is done. The selects would then show their first option
- * instead of what was chosen, and the next save would send it. Sent from here, the form stays as it is.
- */
-function keepingFields(action: (data: FormData) => void) {
-  return (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    const data = new FormData(event.currentTarget);
-    startTransition(() => action(data));
-  };
-}
 
 type SubmissionControlsProps = {
   id: string;

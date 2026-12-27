@@ -209,7 +209,11 @@
     animation: rise var(--quick);
   }
   .toast > svg {
+    flex: none;
     color: var(--green);
+  }
+  .toast > button {
+    margin-left: auto;
   }
   @keyframes rise {
     from {

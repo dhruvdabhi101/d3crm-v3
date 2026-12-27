@@ -198,6 +198,35 @@ test.describe("authenticated workspace", () => {
     await expect.poll(async () => (await db.form.findUniqueOrThrow({ where: { id: formId } })).assignmentMemberIds).toEqual([userId]);
   });
 
+  test("a form saved as draft stays a draft, also when Save is pressed again", async ({ page }) => {
+    await page.goto(`/forms/${formId}`);
+    const availability = page.getByLabel("Availability", { exact: true });
+    const save = page.getByRole("button", { name: "Save", exact: true });
+    await availability.selectOption("DRAFT");
+    for (let press = 0; press < 2; press++) {
+      await save.click();
+      await expect(page.getByText("Status saved.").first()).toBeVisible();
+      await expect(save).toBeEnabled();
+      await expect(availability).toHaveValue("DRAFT");
+      await page.getByRole("button", { name: "Dismiss" }).click();
+    }
+    expect((await db.form.findUniqueOrThrow({ where: { id: formId } })).status).toBe("DRAFT");
+    await db.form.update({ where: { id: formId }, data: { status: "LIVE" } });
+  });
+
+  test("the form editor keeps every field after a refused save", async ({ page }) => {
+    await page.goto("/forms/new");
+    await page.getByLabel("Form name").fill("Refused once");
+    await page.getByRole("button", { name: "Add field" }).click();
+    await page.getByLabel("Type", { exact: true }).last().selectOption("select");
+    await page.getByLabel(/^Key for /).last().fill("email");
+    await page.getByRole("checkbox", { name: "Required" }).first().uncheck();
+    await page.getByRole("button", { name: "Create form", exact: true }).click();
+    await expect(page.getByText(/is duplicated/)).toBeVisible();
+    await expect(page.getByLabel("Type", { exact: true }).last()).toHaveValue("select");
+    await expect(page.getByRole("checkbox", { name: "Required" }).first()).not.toBeChecked();
+  });
+
   // Guides and posts are made at build time and cannot be made again. A save that clears the whole site
   // turns them into "not found". Only a production build shows it: development makes every page anew.
   test("saving the workspace name leaves the public guides alone", async ({ page }) => {

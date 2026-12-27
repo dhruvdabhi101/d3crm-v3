@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/ui/native-select";
 import { toast } from "@/components/ui/toast";
+import { keepingFields } from "@/components/use-kept-form";
 import { createForm, updateForm, type FormActionState } from "@/lib/actions/forms";
 import { FIELD_TYPES, type FormField, type FormSchema } from "@/lib/forms/types";
 import { ATTACHMENT_HELP } from "@/lib/forms/file-limits";
@@ -323,7 +324,7 @@ export function FormBuilder({ baseUrl, initialMode = "manual", initialForm }: Bu
             />
           </TabsContent>
           <TabsContent value="manual">
-            <form action={action} id="form-editor" aria-busy={pending}>
+            <form action={action} onSubmit={keepingFields(action)} id="form-editor" aria-busy={pending}>
               <input type="hidden" name="schema" value={JSON.stringify(schema)} />
               {initialForm && <input type="hidden" name="schemaVersion" value={initialForm.schemaVersion} />}
               <div className="pad">
