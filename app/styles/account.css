@@ -1,3 +1,89 @@
 /* Sign in, sign up and the other pages outside the frame. */
 @layer components {
+  .account {
+    display: grid;
+    grid-template-columns: min(100%, 320px);
+    justify-content: center;
+    align-content: center;
+    gap: 20px;
+    min-height: 100dvh;
+    padding: 32px 24px;
+  }
+  .account:has(.account-wide) {
+    grid-template-columns: min(100%, 380px);
+  }
+  .account-mark {
+    justify-self: center;
+  }
+  .account section {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 18px;
+  }
+  .account-title {
+    display: grid;
+    justify-items: center;
+    gap: 6px;
+    text-align: center;
+  }
+  .account h1 {
+    font-size: 18px;
+    text-wrap: balance;
+  }
+  .account-title p {
+    color: var(--soft);
+    text-wrap: balance;
+  }
+  .account .form > .btn {
+    width: 100%;
+  }
+  .account-side {
+    justify-self: center;
+    color: var(--soft);
+    font-weight: 500;
+  }
+  .account-switch {
+    color: var(--soft);
+    text-align: center;
+  }
+  .account-foot {
+    display: flex;
+    justify-content: center;
+    gap: 16px;
+    font-size: var(--small);
+  }
+  .account-foot a {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--control);
+    color: var(--faint);
+  }
+  .account-google {
+    display: grid;
+    justify-items: center;
+    gap: 8px;
+    padding-top: 18px;
+    border-top: 1px solid var(--line);
+  }
+  /* Google asks for its own button to be used as it is. */
+  .google-sign-in-button {
+    justify-self: center;
+    border-radius: 20px;
+    cursor: pointer;
+  }
+  .google-sign-in-button:disabled {
+    opacity: 0.45;
+    cursor: default;
+  }
+  .account .check a {
+    color: var(--ink);
+    font-weight: 500;
+    text-decoration: underline;
+    text-decoration-color: var(--edge);
+    text-underline-offset: 3px;
+  }
+  .account .check {
+    color: var(--soft);
+    font-size: var(--small);
+  }
 }

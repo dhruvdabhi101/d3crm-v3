@@ -12,6 +12,7 @@ function Progress({
     <ProgressPrimitive.Root
       data-slot="progress"
       className={className}
+      value={value}
       {...props}
     >
       <ProgressPrimitive.Indicator

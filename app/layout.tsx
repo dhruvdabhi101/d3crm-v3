@@ -27,7 +27,7 @@ export const metadata: Metadata = {
     title: "d3CRM | Website enquiry CRM for teams and agencies",
     description: siteDescription,
     url: "/",
-    images: [{ url: "/opengraph-image", width: 1200, height: 630, alt: "d3CRM: From enquiry to opportunity" }],
+    images: [{ url: "/opengraph-image", width: 1200, height: 630, alt: "d3CRM: website forms, a shared inbox and a clear next step" }],
   },
   twitter: {
     card: "summary_large_image",

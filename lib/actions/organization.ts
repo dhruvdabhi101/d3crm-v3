@@ -28,7 +28,7 @@ export async function createClient(_state: OrganizationActionState, formData: Fo
     if (error instanceof RequestError) return { error: error.message };
     throw error;
   }
-  revalidatePath("/", "layout");
+  revalidatePath("/(app)", "layout");
   return { success: "Client workspace created." };
 }
 
@@ -103,12 +103,12 @@ export async function acceptInvitation(_state: OrganizationActionState, formData
   redirect("/dashboard");
 }
 
-const duplicateName = "An organization with that name already exists.";
+const duplicateName = "A workspace with that name already exists.";
 
 export async function updateOrganization(_state: OrganizationActionState, formData: FormData): Promise<OrganizationActionState> {
   const { organization, user } = await requireRole(Role.ADMIN);
   const name = String(formData.get("name") ?? "").trim();
-  if (name.length < 2 || name.length > 100) return { error: "Use an organization name between 2 and 100 characters." };
+  if (name.length < 2 || name.length > 100) return { error: "Use a workspace name between 2 and 100 characters." };
   try {
     await db.$transaction(async tx => {
       await tx.organization.update({ where: { id: organization.id }, data: { name } });
@@ -119,8 +119,8 @@ export async function updateOrganization(_state: OrganizationActionState, formDa
     throw error;
   }
   revalidatePath("/settings");
-  revalidatePath("/", "layout");
-  return { success: "Organization renamed." };
+  revalidatePath("/(app)", "layout");
+  return { success: "Workspace renamed." };
 }
 
 export async function addMember(_state: OrganizationActionState, formData: FormData): Promise<OrganizationActionState> {
@@ -158,7 +158,7 @@ export async function transferOwnership(_state: OrganizationActionState, formDat
   const memberId = String(formData.get("memberId") ?? "");
   if (!memberId || memberId === membership.id) return { error: "Choose another member to become owner." };
   const target = await db.organizationMember.findFirst({ where: { id: memberId, organizationId: organization.id } });
-  if (!target) return { error: "Choose an existing member of this organization." };
+  if (!target) return { error: "Choose an existing member of this workspace." };
   try {
     await db.$transaction(async (tx) => {
       await tx.$queryRaw`SELECT id FROM "Organization" WHERE id = ${organization.id} FOR UPDATE`;
@@ -173,7 +173,7 @@ export async function transferOwnership(_state: OrganizationActionState, formDat
     throw error;
   }
   revalidatePath("/settings");
-  revalidatePath("/", "layout");
+  revalidatePath("/(app)", "layout");
   return { success: "Ownership transferred. You are now an admin." };
 }
 
@@ -187,7 +187,7 @@ export async function switchOrganization(formData: FormData) {
     where: { userId_organizationId: { userId: session.user.id, organizationId } },
     select: { id: true },
   });
-  if (!membership) throw new Error("You do not have access to that organization.");
+  if (!membership) throw new Error("You do not have access to that workspace.");
   (await cookies()).set("d3crm-organization", organizationId, {
     httpOnly: true,
     sameSite: "lax",

@@ -3,6 +3,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { Button } from "@/components/ui/button";
+import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { authorizationClient } from "@/lib/mcp/clients";
 import { sealConsent } from "@/lib/mcp/grants";
 import { authorizationCallback, codeChallenge, formsScope, manageForms, registeredRedirect, validResource } from "@/lib/mcp/oauth";
@@ -10,6 +11,8 @@ import { getCurrentContext } from "@/lib/permissions";
 import { rateLimit } from "@/lib/rate-limit";
 import { RequestError, requestIp } from "@/lib/security";
 import { approveMcp } from "@/lib/actions/mcp";
+
+export const metadata = { title: "Connect an AI app" };
 
 const querySchema = z.object({
   client_id: z.string().min(1).max(2048),
@@ -24,10 +27,16 @@ const querySchema = z.object({
 
 function AuthorizationError({ message }: { message: string }) {
   return (
-    <section className="auth-card">
-      <div className="auth-heading"><h1>Couldn’t connect</h1></div>
-      <p>{message}</p>
-      <Link href="/settings/mcp">Open AI connections</Link>
+    <section aria-labelledby="authorize-title">
+      <div className="account-title">
+        <h1 id="authorize-title">Couldn’t connect</h1>
+        <p>{message}</p>
+      </div>
+      <div className="form">
+        <Button asChild variant="outline">
+          <Link href="/settings/mcp">Open AI connections</Link>
+        </Button>
+      </div>
     </section>
   );
 }
@@ -69,23 +78,23 @@ export default async function McpAuthorizePage({ searchParams }: { searchParams:
   });
   const canManage = manageForms(context.membership.role, Boolean(context.user.emailVerifiedAt));
   return (
-    <section className="auth-card">
-      <div className="auth-heading">
-        <h1>Connect an AI app</h1>
+    <section aria-labelledby="authorize-title">
+      <div className="account-title">
+        <h1 id="authorize-title">Connect an AI app</h1>
         <p>Allow <strong>{client.name}</strong> ({new URL(input.redirect_uri).host}) to access forms in <strong>{context.organization.name}</strong>.</p>
       </div>
-      <form className="auth-form" action={approveMcp}>
+      <form className="form" action={approveMcp}>
         <input type="hidden" name="consent" value={consent} />
         <label className="field">
           <span>Form access</span>
-          <select className="input" name="access" defaultValue="read">
-            <option value="read">View forms</option>
-            {canManage && <option value="manage">View and manage forms</option>}
-          </select>
+          <NativeSelect name="access" defaultValue="read">
+            <NativeSelectOption value="read">View forms</NativeSelectOption>
+            {canManage && <NativeSelectOption value="manage">View and manage forms</NativeSelectOption>}
+          </NativeSelect>
         </label>
-        <p>To connect a different workspace, switch workspaces in d3CRM and start again. You can disconnect the app in Settings.</p>
-        <Button name="decision" value="allow" className="button button-primary button-wide">Allow access</Button>
-        <Button name="decision" value="deny" variant="outline" className="button button-secondary button-wide">Cancel</Button>
+        <p className="note">To connect a different workspace, switch workspaces in d3CRM and start again. You can disconnect the app in Settings.</p>
+        <Button name="decision" value="allow">Allow access</Button>
+        <Button name="decision" value="deny" variant="outline">Cancel</Button>
       </form>
     </section>
   );

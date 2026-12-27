@@ -1,12 +1,35 @@
-import Link from "next/link";
-import { ArrowLeft } from "lucide-react";
-import { PageHeader } from "@/components/page-header";
-import { ReplyTemplateManager } from "@/components/reply-template-manager";
-import { getCurrentContext } from "@/lib/permissions";
+import { Page } from "@/components/page";
+import { NewTemplate, ReplyTemplateList } from "@/components/reply-template-manager";
 import { db } from "@/lib/db";
+import { getCurrentContext } from "@/lib/permissions";
+
+/** The most a workspace can keep. The server holds to the same number. */
+const LIMIT = 30;
 
 export default async function TemplatesPage() {
   const { organization, membership } = await getCurrentContext();
   const templates = await db.replyTemplate.findMany({ where: { organizationId: organization.id }, orderBy: [{ name: "asc" }, { id: "asc" }] });
-  return <div className="page"><Link className="text-link" href="/submissions"><ArrowLeft size={16} />Inbox</Link><PageHeader title="Reply templates" /><ReplyTemplateManager canAdmin={membership.role === "OWNER" || membership.role === "ADMIN"} templates={templates.map(template => ({ id: template.id, name: template.name, subject: template.subject, body: template.body, updatedAt: template.updatedAt.toISOString() }))} /></div>;
+  const canAdmin = membership.role === "OWNER" || membership.role === "ADMIN";
+  const full = templates.length >= LIMIT;
+
+  return (
+    <Page
+      title="Reply templates"
+      back={{ href: "/submissions", label: "Inbox" }}
+      count={templates.length ? `${templates.length} of ${LIMIT}` : undefined}
+      actions={canAdmin && templates.length > 0 && <NewTemplate full={full} />}
+    >
+      <ReplyTemplateList
+        canAdmin={canAdmin}
+        limit={LIMIT}
+        templates={templates.map(template => ({
+          id: template.id,
+          name: template.name,
+          subject: template.subject,
+          body: template.body,
+          updatedAt: template.updatedAt.toISOString(),
+        }))}
+      />
+    </Page>
+  );
 }

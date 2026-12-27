@@ -1,4 +1,4 @@
-import { PageHeader } from "@/components/page-header";
+import { Page } from "@/components/page";
 import { PrivacyPanel } from "@/components/privacy-panel";
 import { db } from "@/lib/db";
 import { GRIEVANCE_PERIOD_DAYS, accountWithdrawn, consentState, needsRenotice } from "@/lib/privacy";
@@ -20,34 +20,37 @@ export default async function PrivacySettingsPage() {
   if (!account) return null;
   const state = consentState(account);
   const withdrawn = accountWithdrawn(records);
-  const lastAccountWithdraw = records.filter(record => record.purpose === "ACCOUNT" && record.action === "WITHDRAW").at(-1);
-  return <div className="page page-narrow">
-    <PageHeader title="Privacy" />
-    <PrivacyPanel
-      renotice={needsRenotice(state, withdrawn)}
-      legalVersion={legalVersion}
-      legalUpdated={legalUpdated}
-      consent={{
-        termsAcceptedAt: account.termsAcceptedAt?.toISOString() ?? null,
-        termsVersion: account.termsVersion,
-        accountGrantedAt: account.accountConsentAt?.toISOString() ?? null,
-        accountWithdrawnAt: lastAccountWithdraw?.createdAt.toISOString() ?? null,
-      }}
-      profile={{ name: account.name }}
-      nominee={{
-        name: account.nomineeName,
-        email: account.nomineeEmail,
-        relationship: account.nomineeRelationship,
-        nominatedAt: account.nominatedAt?.toISOString() ?? null,
-      }}
-      requests={requests.map(request => ({
-        id: request.id,
-        kind: request.kind,
-        status: request.status,
-        createdAt: request.createdAt.toISOString(),
-        dueAt: request.dueAt.toISOString(),
-      }))}
-      grievancePeriodDays={GRIEVANCE_PERIOD_DAYS}
-    />
-  </div>;
+  // Only while it is the last word: consent granted again since then stands.
+  const lastAccountWithdraw = withdrawn ? records.filter(record => record.purpose === "ACCOUNT" && record.action === "WITHDRAW").at(-1) : undefined;
+  return (
+    <Page title="Privacy" back={{ href: "/settings", label: "Settings" }} layout="narrow">
+      <PrivacyPanel
+        renotice={needsRenotice(state, withdrawn)}
+        legalVersion={legalVersion}
+        legalUpdated={legalUpdated}
+        consent={{
+          termsAcceptedAt: account.termsAcceptedAt?.toISOString() ?? null,
+          termsVersion: account.termsVersion,
+          accountGrantedAt: account.accountConsentAt?.toISOString() ?? null,
+          accountVersion: account.accountNoticeVersion,
+          accountWithdrawnAt: lastAccountWithdraw?.createdAt.toISOString() ?? null,
+        }}
+        profile={{ name: account.name }}
+        nominee={{
+          name: account.nomineeName,
+          email: account.nomineeEmail,
+          relationship: account.nomineeRelationship,
+          nominatedAt: account.nominatedAt?.toISOString() ?? null,
+        }}
+        requests={requests.map(request => ({
+          id: request.id,
+          kind: request.kind,
+          status: request.status,
+          createdAt: request.createdAt.toISOString(),
+          dueAt: request.dueAt.toISOString(),
+        }))}
+        grievancePeriodDays={GRIEVANCE_PERIOD_DAYS}
+      />
+    </Page>
+  );
 }

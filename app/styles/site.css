@@ -1,3 +1,719 @@
-/* The pages for people without an account. Every class begins with "site-". */
+/*
+ * The pages for people without an account: the same colours and controls as the app, with more room.
+ * A column of 1080px, a header of 64px, thin lines instead of cards. Every class begins with "site".
+ *
+ * Shared with the home, demo and sign-in pages:
+ *   .site        the wrapper around SiteHeader, <main id="main-content"> and SiteFooter
+ *   .site-title  the top of a page: h1, then a grey <p>
+ *   .site-hero   the same, larger, with room for .actions
+ *   .site-note   small grey text below something
+ */
 @layer components {
+  .site {
+    --wide: min(1080px, 100% - 2 * var(--gutter));
+    min-height: 100dvh;
+    font-size: 15px;
+    overflow-x: clip;
+  }
+  .site-header,
+  .site-footer,
+  .site > main {
+    width: min(1080px, 100% - 2 * var(--gutter));
+    margin-inline: auto;
+  }
+
+  /* Header ------------------------------------------------------------------- */
+  .site-header {
+    display: flex;
+    align-items: center;
+    gap: 32px;
+    min-height: 64px;
+    font-size: 14px;
+  }
+  .site-header > .brand,
+  .site-header > .brand span {
+    flex: none;
+    overflow: visible;
+  }
+  .site-header > .brand {
+    gap: 9px;
+    min-height: var(--control);
+    padding: 0;
+    font-size: 16px;
+    letter-spacing: -0.01em;
+  }
+  .site-header > .brand svg {
+    width: 24px;
+    height: 24px;
+  }
+  .site-header > nav {
+    display: flex;
+    gap: 24px;
+  }
+  .site-header > nav a,
+  .site-footer nav a {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--control);
+    color: var(--soft);
+    font-weight: 500;
+    white-space: nowrap;
+    transition: color var(--quick);
+  }
+  .site-header > nav a[aria-current] {
+    color: var(--ink);
+  }
+  .site-account {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-left: auto;
+  }
+  .site-account .btn {
+    white-space: nowrap;
+  }
+  .site-account .btn.site-menu {
+    display: none;
+  }
+
+  /* The menu on a phone */
+  .site-menu-links {
+    display: grid;
+    padding: 4px 20px calc(24px + env(safe-area-inset-bottom));
+    font-size: 16px;
+  }
+  .site-menu-links > div {
+    display: grid;
+    border-bottom: 1px solid var(--line);
+  }
+  .site-menu-links > div:last-child {
+    border-bottom: 0;
+  }
+  .site-menu-links a {
+    display: flex;
+    align-items: center;
+    min-height: 48px;
+    font-weight: 500;
+  }
+  .site-menu-links a.site-menu-sub {
+    min-height: 44px;
+    padding-left: 16px;
+    color: var(--soft);
+    font-size: 15px;
+    font-weight: 440;
+  }
+  .site-menu-links a[aria-current] {
+    color: var(--accent-deep);
+    font-weight: 600;
+  }
+
+  /* Footer ------------------------------------------------------------------- */
+  .site-footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px 32px;
+    margin-top: 96px;
+    padding-block: 24px 40px;
+    border-top: 1px solid var(--line);
+    color: var(--soft);
+    font-size: 14px;
+  }
+  .site-footer p a {
+    color: var(--ink);
+    text-decoration: underline;
+    text-decoration-color: var(--edge);
+    text-underline-offset: 3px;
+  }
+  .site-footer nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 20px;
+  }
+
+  /* The top of a page -------------------------------------------------------- */
+  .site-title,
+  .site-hero {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: start;
+    gap: 16px;
+  }
+  .site-title {
+    padding-block: 56px 32px;
+  }
+  .site-hero {
+    padding-block: 52px 36px;
+  }
+  .site-title h1,
+  .site-hero h1 {
+    max-width: 24ch;
+    font-size: clamp(28px, 3.6vw, 38px);
+    letter-spacing: -0.035em;
+    line-height: 1.15;
+    text-wrap: balance;
+  }
+  .site-hero h1 {
+    font-size: clamp(32px, 4.6vw, 50px);
+    line-height: 1.1;
+  }
+  .site-title > p,
+  .site-hero > p {
+    max-width: 62ch;
+    color: var(--soft);
+    font-size: 17px;
+    line-height: 1.6;
+    text-wrap: pretty;
+  }
+  .site-hero > .actions {
+    gap: 12px;
+    margin-top: 8px;
+  }
+  .site-hero .btn {
+    min-height: max(38px, var(--control));
+    padding-inline: 16px;
+    font-size: 14px;
+  }
+  .site-note {
+    max-width: 90ch;
+    margin-top: 16px;
+    color: var(--soft);
+    font-size: 13px;
+    line-height: 1.6;
+    text-wrap: pretty;
+  }
+  .site-title a,
+  .site-note a {
+    color: var(--accent-deep);
+    text-decoration: underline;
+    text-decoration-color: color-mix(in srgb, currentColor 35%, transparent);
+    text-underline-offset: 3px;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .site-header > nav a:hover,
+    .site-footer nav a:hover {
+      color: var(--ink);
+    }
+  }
+
+  @media (max-width: 900px) {
+    .site-header > nav,
+    .site-account .btn.site-signin {
+      display: none;
+    }
+    .site-account .btn.site-menu {
+      display: inline-flex;
+    }
+  }
+  @media (max-width: 760px) {
+    .site-title {
+      padding-block: 32px 24px;
+    }
+    .site-hero {
+      padding-block: 28px 24px;
+    }
+    .site-title > p,
+    .site-hero > p {
+      font-size: 16px;
+    }
+    .site-footer {
+      margin-top: 64px;
+    }
+  }
+
+  /* Where you are ------------------------------------------------------------ */
+  .site-crumbs,
+  .site-back {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 8px;
+    margin-top: 24px;
+    color: var(--soft);
+    font-size: 13px;
+  }
+  .site-crumbs a,
+  .site-back {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--control);
+  }
+  .site-back {
+    display: flex;
+    width: fit-content;
+    font-weight: 500;
+  }
+  .site-crumbs > span[aria-hidden] {
+    color: var(--faint);
+  }
+  :is(.site-crumbs, .site-back) + .site-title {
+    padding-top: 16px;
+  }
+  .site-title > p.site-dates {
+    font-size: 13px;
+  }
+
+  /* Lists of pages: guides, articles, tools ----------------------------------- */
+  .site-index {
+    border-top: 1px solid var(--line);
+  }
+  .site-index > article,
+  .site-rows > * {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    align-items: start;
+    gap: 8px 48px;
+    padding-block: 24px;
+    border-bottom: 1px solid var(--line);
+  }
+  .site-index h2,
+  .site-rows h2 {
+    font-size: 18px;
+    letter-spacing: -0.015em;
+    line-height: 1.35;
+    text-wrap: balance;
+  }
+  .site-index p,
+  .site-rows p {
+    max-width: 66ch;
+    color: var(--soft);
+    font-size: 16px;
+    line-height: 1.65;
+    text-wrap: pretty;
+  }
+  .site-rows p + p {
+    margin-top: 12px;
+  }
+  .site-rows p a,
+  .site-links a {
+    color: var(--accent-deep);
+    text-decoration: underline;
+    text-decoration-color: color-mix(in srgb, currentColor 35%, transparent);
+    text-underline-offset: 3px;
+  }
+  .site-index h2 a {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--control);
+  }
+  .site-index .link {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--control);
+    margin-top: 4px;
+    font-size: 14px;
+  }
+  .site-links a {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--control);
+    font-size: 16px;
+  }
+
+  /* The sections of a page ---------------------------------------------------- */
+  .site-contents strong {
+    display: block;
+    margin-bottom: 8px;
+    font-size: 13px;
+  }
+  .site-contents a,
+  .site-documents a {
+    display: flex;
+    align-items: center;
+    min-height: var(--control);
+    padding-block: 4px;
+    color: var(--soft);
+    font-size: 14px;
+    line-height: 1.4;
+  }
+  .site-contents ol {
+    border-left: 1px solid var(--line);
+  }
+  .site-contents a {
+    padding-left: 12px;
+  }
+  .site-contents-across {
+    padding-block: 20px;
+    border-block: 1px solid var(--line);
+  }
+  .site-contents-across ol {
+    columns: 2;
+    column-gap: 48px;
+    border: 0;
+  }
+  .site-contents-across li {
+    break-inside: avoid;
+  }
+  .site-contents-across a {
+    padding-left: 0;
+  }
+
+  /* Reading: the text in one column, its contents beside it ------------------- */
+  .site-reading {
+    display: grid;
+    grid-template-columns: minmax(0, 36rem) minmax(0, 240px);
+    align-items: start;
+    gap: 32px 80px;
+    padding-top: 8px;
+  }
+  .site-aside {
+    position: sticky;
+    top: 24px;
+    grid-column: 2;
+    grid-row: 1;
+    display: grid;
+    gap: 24px;
+    /* Room for the focus outline, without moving the words. */
+    margin: -3px;
+    padding: 3px;
+    max-height: calc(100dvh - 42px);
+    overflow: auto;
+    scrollbar-width: thin;
+  }
+  .site-reading > .site-prose {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  .site-documents {
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--line);
+  }
+  .site-documents a[aria-current] {
+    color: var(--ink);
+    font-weight: 600;
+  }
+
+  .site-prose {
+    font-size: 16px;
+    line-height: 1.7;
+  }
+  .site-prose > :is(section, aside) {
+    scroll-margin-top: 24px;
+  }
+  .site-prose > :is(section, aside) + :is(section, aside),
+  .site-prose > .callout + section {
+    margin-top: 40px;
+  }
+  .site-prose > aside {
+    padding-top: 32px;
+    border-top: 1px solid var(--line);
+  }
+  .site-prose h2 {
+    margin-bottom: 12px;
+    font-size: 20px;
+    letter-spacing: -0.018em;
+    line-height: 1.35;
+    text-wrap: balance;
+  }
+  .site-prose * + h2 {
+    margin-top: 32px;
+  }
+  .site-prose p {
+    max-width: none;
+    text-wrap: pretty;
+  }
+  .site-prose p.callout {
+    font-size: 14px;
+  }
+  .site-prose :is(p, ul, address, dl, .site-table) + :is(p, ul, address, .site-table) {
+    margin-top: 16px;
+  }
+  .site-prose ul {
+    padding-left: 20px;
+    list-style: disc;
+  }
+  .site-prose li + li {
+    margin-top: 8px;
+  }
+  .site-prose li::marker {
+    color: var(--faint);
+  }
+  .site-prose address {
+    font-style: normal;
+  }
+  .site-prose a {
+    color: var(--accent-deep);
+    font-weight: 500;
+    text-decoration: underline;
+    text-decoration-color: color-mix(in srgb, currentColor 35%, transparent);
+    text-underline-offset: 3px;
+  }
+  .site-prose dl {
+    display: grid;
+    grid-template-columns: 112px minmax(0, 1fr);
+    border-bottom: 1px solid var(--line);
+  }
+  .site-prose :is(dt, dd) {
+    padding-block: 10px;
+    border-top: 1px solid var(--line);
+  }
+  .site-prose dt {
+    font-weight: 560;
+  }
+  .site-prose dd {
+    color: var(--soft);
+  }
+
+  /* Comparisons --------------------------------------------------------------- */
+  .site-glance {
+    padding-block: 40px 56px;
+    scroll-margin-top: 24px;
+  }
+  .site-glance h2 {
+    margin-bottom: 16px;
+    font-size: 26px;
+    letter-spacing: -0.025em;
+    line-height: 1.2;
+  }
+  .site-rows > * {
+    scroll-margin-top: 24px;
+  }
+  .site-rows > :first-child {
+    border-top: 1px solid var(--line);
+  }
+  .site-table table {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+    text-align: left;
+    font-size: 14px;
+    line-height: 1.5;
+  }
+  .site-table :is(th, td) {
+    padding: 12px;
+    border-bottom: 1px solid var(--line);
+    vertical-align: top;
+  }
+  .site-table thead th {
+    border-bottom-color: var(--edge);
+    font-weight: 600;
+    vertical-align: bottom;
+  }
+  .site-table thead small {
+    display: block;
+    font-weight: 440;
+  }
+  .site-table thead br {
+    display: none;
+  }
+  .site-table tbody th {
+    font-weight: 560;
+  }
+  .site-table :is(th, td):first-child {
+    padding-left: 0;
+  }
+  .site-table td {
+    color: var(--soft);
+  }
+  .site-table [data-own] {
+    background: var(--accent-soft);
+  }
+  .site-table td[data-own] {
+    color: var(--ink);
+  }
+  .site-prose .site-table {
+    font-size: 14px;
+  }
+
+  /* Tools --------------------------------------------------------------------- */
+  .site-tool {
+    max-width: 40rem;
+  }
+  .site-tool > .site-prose {
+    margin-top: 56px;
+    padding-top: 40px;
+    border-top: 1px solid var(--line);
+  }
+  .site-builder .actions {
+    margin-top: 4px;
+  }
+  .site-result-link {
+    display: grid;
+    gap: 12px;
+    padding-top: 20px;
+    border-top: 1px solid var(--line);
+  }
+  .site-checklist {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+  .site-progress {
+    display: grid;
+    gap: 8px;
+    font-weight: 560;
+  }
+  .site-checklist ul {
+    border-top: 1px solid var(--line);
+  }
+  .site-checklist li {
+    border-bottom: 1px solid var(--line);
+  }
+  .site-checklist label.check {
+    gap: 12px;
+    padding-block: 14px;
+    font-size: 15px;
+  }
+  .site-checklist label strong {
+    display: block;
+    font-weight: 560;
+  }
+  .site-checklist label strong + span {
+    display: block;
+    margin-top: 2px;
+    color: var(--soft);
+    font-size: 14px;
+    line-height: 1.6;
+  }
+  .site-checklist summary h3 {
+    font-size: inherit;
+    font-weight: inherit;
+  }
+  .site .copy-error {
+    color: var(--red);
+    font-size: var(--small);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .site-crumbs a:hover,
+    .site-back:hover,
+    .site-contents a:hover,
+    .site-documents a:hover {
+      color: var(--ink);
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+    .site-checklist label.check:hover strong {
+      color: var(--accent-deep);
+    }
+    .site-index h2 a:hover,
+    .site-rows p a:hover,
+    .site-links a:hover,
+    .site-prose a:hover {
+      text-decoration: underline;
+      text-decoration-color: currentColor;
+      text-underline-offset: 3px;
+    }
+  }
+
+  @media (max-width: 900px) {
+    .site-reading {
+      grid-template-columns: minmax(0, 36rem);
+    }
+    .site-aside {
+      position: static;
+      grid-column: 1;
+      grid-row: auto;
+      max-height: none;
+      margin: 0;
+      padding: 16px 0;
+      overflow: visible;
+      border-block: 1px solid var(--line);
+    }
+    .site-reading > .site-prose {
+      grid-row: auto;
+    }
+    /* A policy starts sooner: the four documents share lines, and its long list of
+       sections is left to screens that have room for it beside the text. */
+    .site-documents {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0 20px;
+      padding: 0;
+      border: 0;
+    }
+    .site-documents + .site-contents {
+      display: none;
+    }
+  }
+  @media (max-width: 760px) {
+    .site-index > article,
+    .site-rows > * {
+      grid-template-columns: minmax(0, 1fr);
+      padding-block: 20px;
+    }
+    .site-contents-across ol {
+      columns: 1;
+    }
+    .site-glance {
+      padding-block: 32px 40px;
+    }
+
+    /* Each row of a comparison becomes a short list under its own name. */
+    .site-table :is(table, thead, tbody, tr, th, td) {
+      display: block;
+    }
+    .site-table :is(th, td) {
+      padding: 0;
+      border: 0;
+    }
+    .site-table thead tr {
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--edge);
+    }
+    .site-table thead th {
+      margin-top: 8px;
+      padding-inline: 8px;
+    }
+    /* The key only lists the columns that have vendors to name. */
+    .site-table thead th:not(:has(small)) {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+    /* With no vendors to name, the column names on each row are enough. */
+    .site-table table:not([data-key]) thead {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+    .site-table table:not([data-key]) tbody {
+      border-top: 1px solid var(--edge);
+    }
+    .site-table tbody tr {
+      padding-block: 16px;
+      border-bottom: 1px solid var(--line);
+    }
+    .site-table tbody th {
+      margin-bottom: 8px;
+      font-size: 15px;
+    }
+    .site-table tbody td {
+      display: grid;
+      grid-template-columns: 104px minmax(0, 1fr);
+      gap: 12px;
+      padding: 6px 8px;
+      border-radius: var(--radius);
+    }
+    .site-table tbody td::before {
+      content: attr(data-label);
+      color: var(--soft);
+      font-size: 13px;
+      font-weight: 500;
+    }
+  }
+
+  /* On paper: the words only. The checklist keeps its boxes and what each one means. */
+  @media print {
+    .site :is(.site-header, .site-footer, .site-back, .skip-link),
+    .site-checklist :is(.actions, details, .copy-error),
+    .site-tool:has(.site-checklist) > .site-prose {
+      display: none;
+    }
+    .site-checklist [data-slot="checkbox"],
+    .site-checklist .track,
+    .site-checklist .track > * {
+      print-color-adjust: exact;
+      -webkit-print-color-adjust: exact;
+    }
+    .site-checklist li {
+      break-inside: avoid;
+    }
+  }
 }

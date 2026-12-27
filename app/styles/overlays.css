@@ -19,6 +19,10 @@
     box-shadow: var(--lift);
     outline: none;
   }
+  /* A question can be asked from inside a side panel, so it lies above one. */
+  [data-slot="alert-dialog-overlay"] {
+    z-index: 33;
+  }
   @keyframes appear {
     from {
       opacity: 0;
@@ -100,6 +104,9 @@
       opacity: 0;
       transform: translate(-50%, -50%) scale(0.97);
     }
+  }
+  [data-slot="alert-dialog-content"] {
+    z-index: 34;
   }
   [data-slot="alert-dialog-title"],
   [data-slot="dialog-title"] {
@@ -238,6 +245,11 @@
       bottom: calc(76px + env(safe-area-inset-bottom));
       width: auto;
       max-width: none;
+    }
+    /* The buttons of a side panel stand at the bottom, so there it comes at the top. */
+    body:has([data-slot="sheet-content"]) .toast {
+      top: calc(12px + env(safe-area-inset-top));
+      bottom: auto;
     }
     .bulk {
       bottom: calc(72px + env(safe-area-inset-bottom));

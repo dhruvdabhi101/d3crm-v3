@@ -6,7 +6,6 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { googleSignInNoticeVersion, legalVersion } from "@/lib/legal";
-import { ArrowRight } from "lucide-react";
 import Image from "next/image";
 import { signIn } from "next-auth/react";
 import Link from "next/link";
@@ -56,15 +55,15 @@ export default function SignUpForm({ googleEnabled, useGoogle, initialError = ""
   }
 
   return (
-    <section className="auth-card">
-      <div className="auth-heading">
-        <h1>Create your workspace</h1>
+    <section className="account-wide" aria-labelledby="sign-up-title">
+      <div className="account-title">
+        <h1 id="sign-up-title">Create your workspace</h1>
         <p>One form with unlimited entries, free.</p>
       </div>
-      <form onSubmit={submit} className="auth-form">
+      <form onSubmit={submit} method="post" className="form" aria-busy={pending}>
         {googleEnabled && (
           google ? (
-            <Button key="email" type="button" variant="outline" className="button button-secondary button-wide" disabled={pending} onClick={() => { setGoogle(false); setError(""); }}>
+            <Button key="email" type="button" variant="outline" disabled={pending} onClick={() => { setGoogle(false); setError(""); }}>
               Use email and password
             </Button>
           ) : (
@@ -73,18 +72,14 @@ export default function SignUpForm({ googleEnabled, useGoogle, initialError = ""
             </button>
           )
         )}
-        {error && (
-          <Alert variant="destructive" className="form-error" role="alert">
-            <AlertDescription>{error}</AlertDescription>
-          </Alert>
-        )}
-        <div className="two-fields">
+        {error && <Alert variant="destructive"><AlertDescription>{error}</AlertDescription></Alert>}
+        <div className="fields">
           <Label className="field">
             <span>Your name</span>
             <Input name="name" autoComplete="name" required minLength={2} maxLength={80} />
           </Label>
           <Label className="field">
-            <span>Organization</span>
+            <span>Workspace name</span>
             <Input name="organization" autoComplete="organization" required minLength={2} maxLength={100} />
           </Label>
         </div>
@@ -101,26 +96,26 @@ export default function SignUpForm({ googleEnabled, useGoogle, initialError = ""
             </Label>
           </>
         )}
-        <div className="legal-check">
+        <div className="check">
           <Checkbox id="accepted-terms" name="acceptedTerms" required />
           <Label htmlFor="accepted-terms">I am at least 18, can act for this workspace, and agree to the <Link href="/terms" target="_blank" rel="noopener">Terms of Service</Link>, including the <Link href="/data-processing" target="_blank" rel="noopener">Data Processing Agreement</Link>.</Label>
         </div>
-        <div className="legal-check">
+        <div className="check">
           <Checkbox id="account-consent" name="accountConsent" required />
           <Label htmlFor="account-consent">I consent to using my name, email, {google ? "" : "password, "}and workspace details to create and operate my account as explained in the <Link href="/account-data-notice" target="_blank" rel="noopener">Account Data Notice</Link>. I can withdraw this consent in Settings or through the privacy contact.</Label>
         </div>
         {google && (
-          <div className="legal-check">
+          <div className="check">
             <Checkbox id="google-consent" name="googleConsent" required />
             <Label htmlFor="google-consent">I agree to use my Google email, verification status, and account ID for sign-in. d3CRM keeps the ID until I withdraw this consent in Settings. <Link href="/account-data-notice#google-sign-in" target="_blank" rel="noopener">Read how Google sign-in works</Link>.</Label>
           </div>
         )}
-        <p className="legal-signup-note">The <Link href="/privacy" target="_blank" rel="noopener">Privacy Policy</Link> explains security, cookies, providers, and your rights.</p>
-        <Button variant="default" className="button button-primary button-wide" disabled={pending}>
-          {pending ? (google ? "Opening Google…" : "Creating workspace…") : <>{google ? "Continue to Google" : "Create workspace"} <ArrowRight size={16} /></>}
+        <p className="note">The <Link href="/privacy" target="_blank" rel="noopener">Privacy Policy</Link> explains security, cookies, providers, and your rights.</p>
+        <Button disabled={pending}>
+          {pending ? (google ? "Opening Google…" : "Creating workspace…") : google ? "Continue to Google" : "Create workspace"}
         </Button>
       </form>
-      <p className="auth-switch">Already have an account? <Link href="/sign-in">Sign in</Link></p>
+      <p className="account-switch">Already have an account? <Link href="/sign-in">Sign in</Link></p>
     </section>
   );
 }

@@ -1,32 +1,83 @@
-
-import { Button } from "@/components/ui/button";
-import { ArrowRight, Plus } from "lucide-react";
+import { FileInput, Plus } from "lucide-react";
 import Link from "next/link";
-import { EmptyState } from "@/components/empty-state";
-import { PageHeader } from "@/components/page-header";
-import { StatusPill } from "@/components/status-pill";
+import { Empty, Page } from "@/components/page";
+import { Button } from "@/components/ui/button";
+import { Availability, intakePaused } from "./availability";
 import { db } from "@/lib/db";
 import { getCurrentContext } from "@/lib/permissions";
-import { FormStatus, Plan, Role } from "@prisma/client";
+import { FormStatus, Role } from "@prisma/client";
 
 export default async function FormsPage() {
   const { organization, membership } = await getCurrentContext();
   const canAdmin = membership.role === Role.OWNER || membership.role === Role.ADMIN;
-  const forms = await db.form.findMany({ where: { organizationId: organization.id }, include: { _count: { select: { submissions: true } } }, orderBy: [{ createdAt: "desc" }, { id: "desc" }] });
-  const firstLiveForm = forms.filter(form => form.status === FormStatus.LIVE).at(-1);
-  const intakePaused = (form: (typeof forms)[number]) => organization.plan === Plan.FREE &&
-    form.status === FormStatus.LIVE && !form.legacyFreeIntake && form.id !== firstLiveForm?.id;
+  const forms = await db.form.findMany({
+    where: { organizationId: organization.id },
+    include: { _count: { select: { submissions: true } } },
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+  });
+  const firstLiveForm = forms.filter((form) => form.status === FormStatus.LIVE).at(-1);
+  const paused = (form: (typeof forms)[number]) => intakePaused(form, organization.plan, firstLiveForm?.id);
+
+  const create = canAdmin && (
+    <Button asChild>
+      <Link href="/forms/new">
+        <Plus size={15} />
+        Create form
+      </Link>
+    </Button>
+  );
+  if (!forms.length)
+    return (
+      <Page title="Forms">
+        <Empty
+          icon={FileInput}
+          title="No forms yet"
+          hint={
+            canAdmin
+              ? "Create a form and connect it to your website to receive enquiries."
+              : "Ask a workspace admin to create a form for your website."
+          }
+        >
+          {create}
+        </Empty>
+      </Page>
+    );
   return (
-    <div className="page">
-      <PageHeader title="Forms" action={canAdmin ? <Button asChild variant="default"><Link className="button button-primary" href="/forms/new"><Plus size={16} />New form</Link></Button> : undefined} />
-      {forms.some(intakePaused) && <p>Your Free plan is receiving entries on {firstLiveForm?.name}. <Link className="text-link" href="/settings#subscription">Open subscription settings</Link> to resume paused forms.</p>}
-      {forms.length ? <div className="card-grid">{forms.map((form) => (
-        <Link className="form-card" href={`/forms/${form.id}`} key={form.id}>
-          <div className="form-card-top"><span className="form-glyph" aria-hidden><i /><i /><i /></span>{intakePaused(form) ? <span>Entries paused</span> : <StatusPill status={form.status} />}</div>
-          <div><h2>{form.name}</h2><p>{form._count.submissions} {form._count.submissions === 1 ? "submission" : "submissions"}</p></div>
-          <div className="form-card-bottom"><code>{form.keyPrefix}••••</code><ArrowRight size={16} /></div>
-        </Link>
-      ))}</div> : <div className="panel"><EmptyState title="No forms yet" description="Create a form to connect your website." action={canAdmin ? <Button asChild variant="default"><Link className="button button-primary" href="/forms/new"><Plus size={16} />Create form</Link></Button> : undefined} /></div>}
-    </div>
+    <Page title="Forms" count={forms.length.toLocaleString()} actions={create}>
+      {forms.some(paused) && (
+        <p className="notice">
+          Your Free plan is receiving enquiries on {firstLiveForm?.name}.{" "}
+          <Link href="/settings#subscription">Open subscription settings</Link> to resume paused forms.
+        </p>
+      )}
+      <table className="list forms-list">
+        <thead>
+          <tr>
+            <th>Form</th>
+            <th>Status</th>
+            <th>Publishable key</th>
+            <th className="num">Enquiries</th>
+          </tr>
+        </thead>
+        <tbody>
+          {forms.map((form) => (
+            <tr key={form.id}>
+              <td>
+                <Link href={`/forms/${form.id}`} prefetch={false}>
+                  {form.name}
+                </Link>
+              </td>
+              <td>
+                <Availability status={form.status} paused={paused(form)} />
+              </td>
+              <td>
+                <code>{form.keyPrefix}••••</code>
+              </td>
+              <td className="num">{form._count.submissions.toLocaleString()}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </Page>
   );
 }

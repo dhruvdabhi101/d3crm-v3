@@ -36,7 +36,7 @@
     border-bottom: 1px solid var(--line);
   }
   @media (hover: hover) and (pointer: fine) {
-    .entry:has(> .what > a:hover) {
+    .entry:has(> .what > :is(a, button):hover) {
       background: var(--hover);
     }
   }
@@ -51,7 +51,7 @@
     text-overflow: ellipsis;
     white-space: nowrap;
   }
-  .entry > .what > :is(a, strong) {
+  .entry > .what > :is(a, button, strong) {
     flex: 0 1 auto;
     max-width: 100%;
     font-weight: 500;
@@ -59,8 +59,12 @@
   .entry > .what > small {
     flex: 1 2 0;
   }
-  .entry > .what > a {
+  .entry > .what > :is(a, button) {
     position: relative;
+  }
+  .entry > .what > button {
+    text-align: left;
+    cursor: pointer;
   }
   /* A quiet button at the end of a row lines up with the text above it. */
   .entry > .meta > :last-child:is(.btn.ghost),
@@ -132,6 +136,7 @@
 
   /* Small parts ------------------------------------------------------------ */
   .stage {
+    white-space: nowrap;
     display: inline-flex;
     align-items: center;
     gap: 7px;

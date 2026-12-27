@@ -23,7 +23,7 @@ export async function leadReport(organizationId: string, range: ReturnType<typeo
         count(*) FILTER (WHERE s.status='WON')::int AS won, count(*) FILTER (WHERE s.status='QUALIFIED')::int AS qualified,
         count(*) FILTER (WHERE s.status='LOST')::int AS lost, count(*) FILTER (WHERE s.status='NEW')::int AS "new",
         count(*) FILTER (WHERE s.status='CONTACTED')::int AS "inContact",
-        count(*) FILTER (WHERE s."followUpAt" < CURRENT_TIMESTAMP AND s.status IN ('NEW','CONTACTED','QUALIFIED'))::int AS overdue,
+        count(*) FILTER (WHERE s."followUpAt" < date_trunc('day', CURRENT_TIMESTAMP AT TIME ZONE 'UTC') AND s.status IN ('NEW','CONTACTED','QUALIFIED'))::int AS overdue,
         count(*) FILTER (WHERE s."firstContactedAt" IS NOT NULL AND s.status != 'SPAM')::int AS contacted,
         avg(EXTRACT(EPOCH FROM (s."firstContactedAt" - s."createdAt"))) FILTER (WHERE s."firstContactedAt" IS NOT NULL AND s.status != 'SPAM')::float8 AS "contactSeconds"
       FROM "Submission" s JOIN "Form" f ON f.id=s."formId" WHERE ${scope}`),

@@ -1,3 +1,659 @@
-/* Reports and their charts. */
+/* Clients, reply templates, reports and activity. */
 @layer components {
+  /* Clients ------------------------------------------------------------------ */
+  .clients {
+    container-type: inline-size;
+  }
+  .clients .list th {
+    padding-inline: 8px;
+  }
+  .clients .list :is(th, td):first-child {
+    padding-left: var(--gutter);
+  }
+  .clients .list :is(th, td):last-child {
+    padding-right: var(--gutter);
+  }
+  .clients .client-access {
+    width: 80px;
+  }
+  .clients .client-more {
+    width: 88px;
+  }
+  .clients .client-count {
+    width: 96px;
+  }
+  .clients .client-last {
+    width: 150px;
+    color: var(--soft);
+  }
+  .clients th.client-open {
+    width: calc(200px + var(--gutter));
+  }
+  /* A client's name is read in full; the address beside it may be cut short. */
+  .clients .client-name {
+    white-space: normal;
+  }
+  .clients .client-name > strong {
+    margin-right: 10px;
+  }
+  .clients .client-name > small {
+    display: inline-block;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    vertical-align: bottom;
+  }
+  .client-open > div {
+    display: flex;
+    justify-content: flex-end;
+    gap: 4px;
+  }
+  .client-zero {
+    color: var(--faint);
+  }
+  .client-summary {
+    display: none;
+  }
+
+  /* Narrow: the columns that say what a workspace holds go first. */
+  @container (max-width: 980px) {
+    .clients :is(.client-access, .client-more, .client-last) {
+      display: none;
+    }
+  }
+  /* Phone: the counts move under the name, in words. */
+  @container (max-width: 640px) {
+    .clients .client-count {
+      display: none;
+    }
+    .clients thead {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+    .clients .list,
+    .clients tbody {
+      display: block;
+    }
+    /* The buttons drop below a name that needs the whole width. */
+    .clients tbody tr {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      padding: 8px var(--gutter);
+      border-bottom: 1px solid var(--line);
+    }
+    /* nth-child only to outrank the wider table's edge padding. */
+    .clients .list tbody td:nth-child(n) {
+      height: auto;
+      padding: 0;
+      border: 0;
+    }
+    .clients .client-name {
+      flex: 1 1 200px;
+    }
+    .clients .client-open {
+      margin-left: auto;
+    }
+    .clients .client-name > :is(strong, small) {
+      display: block;
+      margin: 0;
+    }
+    .client-summary {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0 10px;
+      color: var(--soft);
+      font-size: var(--small);
+    }
+    .client-open > div {
+      gap: 2px;
+    }
+    .clients .client-open .btn {
+      padding-inline: 9px;
+    }
+  }
+
+  /* Reply templates ---------------------------------------------------------- */
+  .template-full {
+    max-width: none;
+    padding: 10px var(--gutter);
+    border-bottom: 1px solid var(--line);
+    color: var(--soft);
+  }
+  .template-row {
+    display: grid;
+    grid-template-columns: minmax(0, 220px) minmax(0, 1fr);
+    align-items: baseline;
+    gap: 2px 16px;
+    width: 100%;
+    min-height: var(--line-row);
+    padding: 9px var(--gutter);
+    border-bottom: 1px solid var(--line);
+    text-align: left;
+    cursor: pointer;
+    transition: background var(--quick);
+  }
+  .template-row > strong,
+  .template-words > * {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .template-row > strong {
+    font-weight: 500;
+  }
+  .template-words {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+  }
+  .template-words > span {
+    flex: 0 1 auto;
+    max-width: 60%;
+  }
+  .template-words > small {
+    flex: 1 1 0;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .template-row:hover {
+      background: var(--hover);
+    }
+  }
+  .template-row:active {
+    background: var(--press);
+  }
+  .template-row:focus-visible {
+    outline-offset: -2px;
+  }
+  /* Beside the rail there is no room for name, subject and first words on one line until here. */
+  @media (max-width: 1000px) {
+    .template-row {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .template-words {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 1px;
+    }
+    .template-words > span {
+      max-width: 100%;
+    }
+  }
+  .template-variables {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 8px;
+  }
+  .template-variables > .field {
+    flex: 1 1 180px;
+  }
+  .template-variables > small {
+    flex-basis: 100%;
+  }
+  .template-read > div {
+    display: grid;
+    gap: 4px;
+  }
+  .template-read dt {
+    color: var(--soft);
+    font-size: var(--small);
+    font-weight: 500;
+  }
+  .template-read dd {
+    white-space: pre-wrap;
+  }
+
+  /* Reports: the period ------------------------------------------------------ */
+  .report-period {
+    justify-content: space-between;
+    gap: 8px 16px;
+  }
+  .report-period form {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+  }
+  .report-period label.field {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .report-period label.field > span:first-child {
+    white-space: nowrap;
+  }
+  .report-period input[type="date"] {
+    width: 150px;
+  }
+  .report-period select {
+    width: 180px;
+  }
+  .report-error {
+    margin: 12px var(--gutter);
+  }
+  @media (max-width: 760px) {
+    .report-period .switch {
+      width: 100%;
+    }
+    .report-period .switch > a {
+      flex: 1;
+      padding-inline: 4px;
+    }
+    .report-period form {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      width: 100%;
+    }
+    .report-period label.field {
+      display: grid;
+      align-content: start;
+      gap: 4px;
+    }
+    .report-period :is(input[type="date"], select) {
+      width: 100%;
+    }
+    .report-period .report-form {
+      grid-column: 1 / -1;
+    }
+    .report-period form > .btn {
+      grid-column: 1 / -1;
+    }
+  }
+
+  /* Reports: headline figures ------------------------------------------------ */
+  .report-figures .figures {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .report-figures .figures > div {
+    align-content: start;
+  }
+  .report-figures .metric > small {
+    display: block;
+    margin-top: 4px;
+    font-weight: 440;
+    letter-spacing: 0;
+    line-height: 1.45;
+  }
+  @media (max-width: 1040px) {
+    .report-figures .figures {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .report-figures .figures > div:nth-child(odd) {
+      border-left: 0;
+    }
+    .report-figures .figures > div:nth-child(n + 3) {
+      border-top: 1px solid var(--line);
+    }
+  }
+
+  /* Two reports side by side, divided by a line. */
+  .report-pair {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .report-pair > .group {
+    align-content: start;
+  }
+  .report-pair > .group + .group {
+    border-left: 1px solid var(--line);
+  }
+  .report-pair > .group + .group > header {
+    margin-top: 0;
+  }
+  @media (max-width: 1100px) {
+    .report-pair {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .report-pair > .group + .group {
+      border-left: 0;
+    }
+  }
+  .group > header > small strong {
+    color: var(--ink);
+  }
+
+  /* Reports: enquiries by day ------------------------------------------------ */
+  .trend {
+    container-type: inline-size;
+    padding: 20px var(--gutter) 8px;
+  }
+  .trend-plot {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 8px;
+  }
+  .trend-scale {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    min-width: 2ch;
+    margin-block: -7px;
+    padding-top: 20px;
+    color: var(--faint);
+    font-size: 11px;
+    line-height: 14px;
+    text-align: right;
+  }
+  .trend-bars {
+    display: grid;
+    grid-template-columns: repeat(var(--trend-count), minmax(0, 1fr));
+    gap: 3px;
+    height: 160px;
+    padding-top: 20px;
+    border-bottom: 1px solid var(--edge);
+  }
+  .trend-bars[data-dense] {
+    gap: 0;
+  }
+  .trend-bars li {
+    position: relative;
+  }
+  .trend-bars i {
+    position: absolute;
+    inset: auto 0 0;
+    height: var(--height);
+    min-height: 2px;
+    border-radius: 2px 2px 0 0;
+    background: var(--accent);
+  }
+  .trend-bars [data-dense] i {
+    border-radius: 0;
+  }
+  .trend-bars b {
+    display: none;
+    position: absolute;
+    bottom: calc(var(--height) + 2px);
+    left: 50%;
+    color: var(--ink);
+    font-size: 11px;
+    font-weight: 560;
+    line-height: 14px;
+    transform: translateX(-50%);
+  }
+  .trend-bars [data-partial] i {
+    opacity: 0.5;
+  }
+  /* Few enough days to write each number on its bar, and then no scale is needed. */
+  .trend [data-numbers="always"] b {
+    display: block;
+  }
+  .trend [data-numbers="always"] .trend-scale {
+    display: none;
+  }
+  .trend [data-numbers="always"] .trend-plot {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  @container (min-width: 600px) {
+    .trend [data-numbers="wide"] b {
+      display: block;
+    }
+    .trend [data-numbers="wide"] .trend-scale {
+      display: none;
+    }
+    .trend [data-numbers="wide"] .trend-plot {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+  .trend-axis {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    padding-top: 6px;
+    color: var(--faint);
+    font-size: 11px;
+  }
+  .trend [data-numbers="always"] .trend-axis,
+  .trend figure:not([data-numbers="always"]) .trend-axis {
+    padding-left: 0;
+  }
+  .trend figcaption {
+    padding-top: 4px;
+  }
+  .trend details {
+    margin-top: 4px;
+  }
+  .chart-table {
+    width: min(100%, 320px);
+    margin-bottom: 8px;
+    border-collapse: collapse;
+    text-align: left;
+  }
+  .chart-table :is(th, td) {
+    padding: 6px 0;
+    border-bottom: 1px solid var(--line);
+    font-weight: 440;
+  }
+  .chart-table thead th {
+    color: var(--soft);
+    font-size: var(--small);
+    font-weight: 500;
+  }
+  .chart-table .num {
+    text-align: right;
+  }
+
+  /* Reports: rows with a bar ------------------------------------------------- */
+  .bar-table {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: left;
+  }
+  .bar-table :is(th, td) {
+    height: var(--line-row);
+    padding: 4px 8px;
+    border-bottom: 1px solid var(--line);
+    font-weight: 440;
+    vertical-align: middle;
+  }
+  .bar-table thead :is(th, td) {
+    height: 32px;
+    color: var(--soft);
+    font-size: var(--small);
+    font-weight: 500;
+    white-space: nowrap;
+  }
+  /* Names are read in full: a long one takes a second line. */
+  .bar-table :is(th, td):first-child {
+    width: 36%;
+    padding-left: var(--gutter);
+  }
+  .bar-table :is(th, td):last-child {
+    padding-right: var(--gutter);
+  }
+  .bar-table .num {
+    width: 1%;
+    text-align: right;
+    white-space: nowrap;
+  }
+  .bar-table tbody tr:last-child > * {
+    border-bottom: 0;
+  }
+  /* A finger needs the whole height of the row. */
+  @media (max-width: 760px), (pointer: coarse) {
+    .bar-table a {
+      display: flex;
+      align-items: center;
+      min-height: var(--control);
+    }
+  }
+  @media (max-width: 500px) {
+    .bar-table :is(th, td) {
+      padding-inline: 6px;
+    }
+    .bar-table :is(th, td):first-child {
+      width: 46%;
+      padding-left: var(--gutter);
+    }
+  }
+  .report-zero {
+    color: var(--faint);
+  }
+  .report-overdue {
+    max-width: none;
+    padding: 8px var(--gutter) 12px;
+    border-top: 1px solid var(--line);
+  }
+  .report-overdue a {
+    display: inline-block;
+    padding-block: 4px;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  p a.link.danger,
+  a.link.danger {
+    color: var(--red);
+  }
+  @media (max-width: 760px) {
+    .report-overdue a {
+      min-height: var(--control);
+      padding-block: 10px;
+    }
+  }
+
+  /* Reports: replies by week ------------------------------------------------- */
+  .cohort-table {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: left;
+  }
+  .cohort-table :is(th, td) {
+    height: var(--line-row);
+    padding: 4px 8px;
+    border-bottom: 1px solid var(--line);
+    font-weight: 440;
+  }
+  .cohort-table thead th {
+    height: 32px;
+    color: var(--soft);
+    font-size: var(--small);
+    font-weight: 500;
+    line-height: 1.3;
+  }
+  .cohort-table :is(th, td):first-child {
+    padding-left: var(--gutter);
+  }
+  .cohort-table :is(th, td):last-child {
+    padding-right: var(--gutter);
+  }
+  .cohort-table .num {
+    text-align: right;
+  }
+  /* Equal columns where there is room. On a phone each is as wide as its words. */
+  @media (min-width: 761px) {
+    .cohort-table {
+      table-layout: fixed;
+    }
+  }
+  .cohort-table [data-none] {
+    color: var(--faint);
+  }
+  .cohort-table tbody tr:last-child > * {
+    border-bottom: 0;
+  }
+  @media (max-width: 500px) {
+    .cohort-table :is(th, td) {
+      padding-inline: 4px;
+      overflow-wrap: normal;
+    }
+    .cohort-table :is(th, td):first-child {
+      padding-left: 12px;
+    }
+    .cohort-table :is(th, td):last-child {
+      padding-right: 12px;
+    }
+  }
+
+  /* Reports: when enquiries arrive ------------------------------------------- */
+  .arrival {
+    padding: 8px var(--gutter) 12px;
+  }
+  .arrival table {
+    width: 100%;
+    table-layout: fixed;
+    border-collapse: separate;
+    border-spacing: 2px;
+  }
+  .arrival thead :is(th, td):first-child {
+    width: 40px;
+  }
+  .arrival th {
+    color: var(--faint);
+    font-size: 11px;
+    font-weight: 500;
+  }
+  .arrival tbody th {
+    text-align: left;
+  }
+  .arrival abbr {
+    text-decoration: none;
+  }
+  .arrival td {
+    height: 28px;
+    border-radius: 4px;
+    font-size: var(--small);
+    text-align: center;
+  }
+  .arrival tbody td {
+    background: var(--side);
+  }
+  .arrival tbody td[data-level="1"] {
+    background: var(--accent-soft);
+  }
+  .arrival tbody td[data-level="2"] {
+    background: color-mix(in srgb, var(--accent) 24%, var(--bg));
+  }
+  .arrival tbody td[data-level="3"] {
+    background: color-mix(in srgb, var(--accent) 40%, var(--bg));
+  }
+  .arrival tbody td[data-level="4"] {
+    background: var(--accent);
+    color: var(--bg);
+    font-weight: 560;
+  }
+  .arrival p {
+    margin-top: 6px;
+  }
+  @media (forced-colors: active) {
+    .trend-bars i,
+    .bar-table .track > div {
+      background: CanvasText;
+    }
+  }
+
+  /* Activity ----------------------------------------------------------------- */
+  .activity-entry {
+    position: relative;
+  }
+  /* The whole line opens the enquiry or form, not only its first words. */
+  .activity-entry > .what > a::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+  }
+  .activity-entry > .what > a {
+    position: static;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .entry.activity-entry:has(> .what > a:hover) {
+      background: var(--hover);
+    }
+  }
+  /* One ring, round the line that will open. */
+  .activity-entry > .what > a:focus-visible {
+    outline: none;
+  }
+  .activity-entry:has(a:focus-visible) {
+    outline: 2px solid var(--accent);
+    outline-offset: -2px;
+  }
+  .activity-entry > .meta {
+    font-size: var(--small);
+    white-space: nowrap;
+  }
 }

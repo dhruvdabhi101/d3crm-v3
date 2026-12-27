@@ -87,9 +87,10 @@ test("overview prioritizes actionable work over the chart on desktop and mobile"
     await expect(priorities.locator('a[href="/follow-ups?period=overdue"]')).toContainText("1");
     await expect(priorities.locator('a[href="/follow-ups?period=today"]')).toContainText("1");
     await expect(priorities.locator('a[href="/submissions?view=unread"]')).toContainText("2");
-    await expect(page.locator(".overview-followups time").first()).toContainText("Overdue");
-    const followUps = await page.locator(".overview-followups").boundingBox();
-    const chart = await page.getByRole("region", { name: "Seven-day enquiry activity" }).boundingBox();
+    const planned = page.getByRole("region", { name: "Next follow-ups" });
+    await expect(planned.locator("time").first()).toContainText("Overdue");
+    const followUps = await planned.boundingBox();
+    const chart = await page.getByRole("region", { name: "Last 7 days" }).boundingBox();
     expect(followUps!.y + followUps!.height).toBeLessThan(chart!.y);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   }

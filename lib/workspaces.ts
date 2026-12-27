@@ -30,7 +30,7 @@ export async function clientWorkspaces(userId: string) {
     SELECT f."organizationId", count(*) FILTER (WHERE s.status != 'SPAM')::int AS total,
       count(*) FILTER (WHERE s."readAt" IS NULL AND s.status != 'SPAM')::int AS unread,
       count(*) FILTER (WHERE s."assigneeId" IS NULL AND s.status = 'NEW')::int AS unassigned,
-      count(*) FILTER (WHERE s."followUpAt" <= CURRENT_TIMESTAMP AND s.status IN ('NEW','CONTACTED','QUALIFIED'))::int AS overdue,
+      count(*) FILTER (WHERE s."followUpAt" < date_trunc('day', CURRENT_TIMESTAMP AT TIME ZONE 'UTC') AND s.status IN ('NEW','CONTACTED','QUALIFIED'))::int AS overdue,
       max(s."createdAt") AS "lastReceived"
     FROM "Submission" s JOIN "Form" f ON f.id = s."formId"
     WHERE f."organizationId" IN (${Prisma.join(ids)}) GROUP BY f."organizationId"`) : [];

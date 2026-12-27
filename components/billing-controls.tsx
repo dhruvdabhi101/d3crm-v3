@@ -1,26 +1,24 @@
 "use client";
-import { Alert, AlertDescription } from "@/components/ui/alert";
-
-import { Button } from "@/components/ui/button";
 
 import { useActionState } from "react";
-import { CreditCard } from "lucide-react";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
 import { openBilling } from "@/lib/actions/billing";
+
 export function BillingControls({ portal, workspaceId }: { portal: boolean; workspaceId: string }) {
   const [state, action, pending] = useActionState(openBilling, {});
   return (
-    <form action={action}>
+    <form action={action} className="billing-form">
       <input type="hidden" name="workspaceId" value={workspaceId} />
       {portal && <input type="hidden" name="portal" value="on" />}
+      <Button variant={portal ? "outline" : "default"} disabled={pending}>
+        {pending ? "Opening…" : portal ? "Manage subscription" : "Upgrade to Pro"}
+      </Button>
       {state.error && (
-        <Alert variant="destructive" className="form-error" role="alert">
+        <Alert variant="destructive">
           <AlertDescription>{state.error}</AlertDescription>
         </Alert>
       )}
-      <Button variant="default" className="button button-primary" disabled={pending}>
-        <CreditCard size={16} />
-        {pending ? "Opening…" : portal ? "Manage subscription" : "Upgrade to Pro"}
-      </Button>
     </form>
   );
 }

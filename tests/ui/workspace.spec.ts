@@ -33,7 +33,7 @@ test("public mobile navigation, disclosure, and checklist remain usable", async 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1 })).toContainText("Website forms.");
-  const hero = page.locator(".product-hero");
+  const hero = page.locator(".site-hero");
   for (const action of ["Try the live demo", "Create a workspace"]) await expect(hero.getByRole("link", { name: action })).toBeInViewport();
   await expect(hero.locator(".hero-description")).toBeInViewport();
   await expect(hero.getByRole("link", { name: "Compared with Formspree and HubSpot" })).toHaveAttribute("href", "/compare");
@@ -101,12 +101,12 @@ test.describe("authenticated workspace", () => {
       await page.setViewportSize({ width, height: 900 });
       await page.goto("/dashboard");
       await expect(page.getByRole("heading", { name: "Overview", exact: true })).toBeVisible();
-      await expect(page.locator(".inbox-panel .list-row").first()).toBeVisible();
+      await expect(page.getByRole("region", { name: "Latest enquiries" }).locator(".entry").first()).toBeVisible();
       const insets = await page.locator(".stat-card").evaluateAll(cards => cards.map(card => getComputedStyle(card).paddingLeft));
       expect(insets).toHaveLength(3);
       expect(new Set(insets).size).toBe(1);
       expect(parseFloat(insets[0])).toBeGreaterThan(0);
-      const rowInset = await page.locator(".inbox-panel .list-row").first().evaluate(row => parseFloat(getComputedStyle(row).paddingLeft));
+      const rowInset = await page.getByRole("region", { name: "Latest enquiries" }).locator(".entry").first().evaluate(row => parseFloat(getComputedStyle(row).paddingLeft));
       expect(rowInset).toBeGreaterThan(0);
       await page.keyboard.press("ControlOrMeta+k");
       const input = page.getByRole("combobox", { name: "Search enquiries and forms" });
@@ -183,7 +183,7 @@ test.describe("authenticated workspace", () => {
     await expect(draft.getByRole("button", { name: "Reset draft" })).toBeFocused();
     await expect(draft.getByLabel("Subject", { exact: true })).toHaveValue("Keep my edited subject");
     await draft.getByRole("button", { name: "Reset draft" }).click();
-    await page.getByRole("button", { name: "Continue", exact: true }).click();
+    await page.getByRole("button", { name: "Discard changes", exact: true }).click();
     await expect(draft.getByLabel("Subject", { exact: true })).not.toHaveValue("Keep my edited subject");
     await page.getByRole("checkbox", { name: "Mark unread" }).check();
     await page.getByRole("button", { name: "Save changes", exact: true }).click();
@@ -198,6 +198,30 @@ test.describe("authenticated workspace", () => {
     await expect.poll(async () => (await db.form.findUniqueOrThrow({ where: { id: formId } })).assignmentMemberIds).toEqual([userId]);
   });
 
+  // Guides and posts are made at build time and cannot be made again. A save that clears the whole site
+  // turns them into "not found". Only a production build shows it: development makes every page anew.
+  test("saving the workspace name leaves the public guides alone", async ({ page }) => {
+    await page.goto("/settings");
+    await page.getByRole("button", { name: "Save changes", exact: true }).first().click();
+    await expect(page.getByText("Workspace renamed.").first()).toBeAttached();
+    for (const path of ["/guides/connect-website-forms", "/blog/basin-vs-d3crm-for-client-website-enquiries"]) expect((await page.request.get(path)).status()).toBe(200);
+  });
+
+  test("rotating a key asks first and shows the new key once", async ({ page }) => {
+    const before = await db.form.findUniqueOrThrow({ where: { id: formId } });
+    await page.goto(`/forms/${formId}`);
+    const rotate = page.getByRole("button", { name: "Rotate key", exact: true });
+    await rotate.click();
+    await expect(page.getByRole("alertdialog")).toContainText("Rotate this key?");
+    await page.getByRole("button", { name: "Cancel", exact: true }).click();
+    await expect(rotate).toBeFocused();
+    expect((await db.form.findUniqueOrThrow({ where: { id: formId } })).keyHash).toBe(before.keyHash);
+    await rotate.click();
+    await page.getByRole("alertdialog").getByRole("button", { name: "Rotate key", exact: true }).click();
+    await expect(page.getByText("Replace your old key on the website.", { exact: false })).toBeVisible();
+    expect((await db.form.findUniqueOrThrow({ where: { id: formId } })).keyHash).not.toBe(before.keyHash);
+  });
+
   test("member access changes wait for confirmation and submit in an action context", async ({ page }) => {
     await page.goto("/settings");
     await page.getByLabel("Remove access", { exact: true }).selectOption({ label: "Jamie Lane" });
@@ -205,7 +229,7 @@ test.describe("authenticated workspace", () => {
     await page.getByRole("button", { name: "Cancel", exact: true }).click();
     expect(await db.organizationMember.count({ where: { organizationId: orgId, userId: teammateId } })).toBe(1);
     await page.getByRole("button", { name: "Remove member", exact: true }).click();
-    await page.getByRole("button", { name: "Continue", exact: true }).click();
+    await page.getByRole("alertdialog").getByRole("button", { name: "Remove member", exact: true }).click();
     await expect.poll(async () => db.organizationMember.count({ where: { organizationId: orgId, userId: teammateId } })).toBe(0);
     await db.organizationMember.create({ data: { organizationId: orgId, userId: teammateId, role: "MEMBER" } });
     await page.reload();
@@ -221,7 +245,7 @@ test.describe("authenticated workspace", () => {
     await page.getByRole("button", { name: "Cancel", exact: true }).click();
     expect(await db.submission.count({ where: { id: secondLead } })).toBe(1);
     await page.getByRole("button", { name: "Delete enquiry", exact: true }).click();
-    await page.getByRole("button", { name: "Continue", exact: true }).click();
+    await page.getByRole("alertdialog").getByRole("button", { name: "Delete enquiry", exact: true }).click();
     await expect(page).toHaveURL(/\/submissions$/);
     expect(await db.submission.count({ where: { id: secondLead } })).toBe(0);
     await page.setViewportSize({ width: 390, height: 844 });

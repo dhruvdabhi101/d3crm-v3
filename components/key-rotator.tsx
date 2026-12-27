@@ -1,13 +1,48 @@
 "use client";
-import { Button } from "@/components/ui/button";
 
 import { KeyRound } from "lucide-react";
-import { useActionState } from "react";
+import { type FormEvent, useState } from "react";
 import { CopyButton } from "@/components/copy-button";
-import { rotateFormKey } from "@/lib/actions/forms";
+import { Alert } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import { useConfirm } from "@/components/ui-providers";
+import { type FormActionState, rotateFormKey } from "@/lib/actions/forms";
 
 export function KeyRotator({ formId }: { formId: string }) {
-  const [state, action, pending] = useActionState(rotateFormKey, {});
-  if (state.created) return <div className="new-key"><p>Your previous key no longer works. Copy the new key now:</p><div className="secret-row"><code>{state.created.key}</code><CopyButton value={state.created.key} /></div></div>;
-  return <form action={action}><input type="hidden" name="id" value={formId} /><Button variant="outline" className="button button-secondary" disabled={pending}><KeyRound size={15} />{pending ? "Rotating…" : "Rotate key"}</Button></form>;
+  const confirm = useConfirm();
+  const [state, setState] = useState<FormActionState>({});
+  const [pending, setPending] = useState(false);
+
+  async function ask(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const data = new FormData(event.currentTarget);
+    if (!await confirm({ text: "Rotate this key? Your website will stop sending enquiries until you replace the old key.", yes: "Rotate key", danger: true })) return;
+    setPending(true);
+    try {
+      setState(await rotateFormKey({}, data));
+    } catch {
+      setState({ error: "Could not confirm the key change. Reload the form to check the key prefix before trying again." });
+    }
+    setPending(false);
+  }
+
+  if (state.created) return (
+    <div className="stack">
+      <p role="status">Replace your old key on the website. Copy this one before leaving.</p>
+      <code className="code">{state.created.key}</code>
+      <div className="actions"><CopyButton value={state.created.key} label="Copy key" /></div>
+    </div>
+  );
+  return (
+    <form onSubmit={ask} className="form">
+      <input type="hidden" name="id" value={formId} />
+      {state.error && <Alert variant="destructive">{state.error}</Alert>}
+      <div className="actions">
+        <Button variant="destructive" disabled={pending}>
+          <KeyRound size={14} aria-hidden="true" />
+          {pending ? "Rotating…" : "Rotate key"}
+        </Button>
+      </div>
+    </form>
+  );
 }

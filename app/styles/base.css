@@ -13,7 +13,6 @@
     font-weight: 440;
     line-height: 1.5;
     font-feature-settings: "cv11", "ss03";
-    font-variant-numeric: tabular-nums;
     overflow-wrap: anywhere;
     -webkit-font-smoothing: antialiased;
   }
@@ -81,6 +80,12 @@
     background: var(--bg);
     text-align: center;
   }
+
+  /* Digits of one width where numbers stand in a column. Not for the whole page: Inter then
+     draws the hyphen as wide as a digit too, and "follow-up" falls apart. */
+  :is(time, output, td, .count, .metric, .meta, .num, input[type="date"], input[type="number"]) {
+    font-variant-numeric: tabular-nums;
+  }
 }
 .danger {
   color: var(--red);
@@ -91,6 +96,7 @@
 .warn {
   color: var(--amber);
 }
+
 @media (prefers-reduced-motion: reduce) {
   *,
   ::before,

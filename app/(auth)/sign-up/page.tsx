@@ -13,7 +13,14 @@ const googleErrors: Record<string, string> = {
 
 export default async function SignUpPage({ searchParams }: { searchParams: Promise<{ method?: string; error?: string }> }) {
   await redirectSignedInUser();
-  if (process.env.NODE_ENV === "production" && !legalProfile()) return <section className="auth-card"><div className="auth-heading"><h1>Registration will open soon.</h1><p>New accounts are temporarily unavailable. You can still <Link href="/demo">explore the demo</Link> or <Link href="/sign-in">sign in to an existing account</Link>.</p></div></section>;
+  if (process.env.NODE_ENV === "production" && !legalProfile()) return (
+    <section aria-labelledby="closed-title">
+      <div className="account-title">
+        <h1 id="closed-title">Registration will open soon</h1>
+        <p>New accounts are temporarily unavailable. You can still <Link href="/demo">explore the demo</Link> or <Link href="/sign-in">sign in to an existing account</Link>.</p>
+      </div>
+    </section>
+  );
   const { method, error } = await searchParams;
   return <SignUpForm googleEnabled={googleSignInEnabled} useGoogle={googleSignInEnabled && method === "google"} initialError={error && Object.hasOwn(googleErrors, error) ? googleErrors[error] : undefined} />;
 }

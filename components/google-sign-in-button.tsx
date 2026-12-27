@@ -3,7 +3,7 @@
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { signIn } from "next-auth/react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { changeGoogleConsent } from "@/lib/actions/google-sign-in";
@@ -14,6 +14,15 @@ export function GoogleSignInButton({ action = "sign-in" }: { action?: "sign-in" 
   const router = useRouter();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
+
+  // Coming back with the browser's Back button restores the page as it was left, still waiting.
+  useEffect(() => {
+    function restored(event: PageTransitionEvent) {
+      if (event.persisted) setPending(false);
+    }
+    window.addEventListener("pageshow", restored);
+    return () => window.removeEventListener("pageshow", restored);
+  }, []);
 
   async function start() {
     setPending(true);
@@ -46,7 +55,7 @@ export function GoogleSignInButton({ action = "sign-in" }: { action?: "sign-in" 
   return (
     <>
       {action !== "sign-in" ? (
-        <Button type="button" variant="outline" className="button button-secondary" onClick={start} disabled={pending}>
+        <Button type="button" variant="outline" onClick={start} disabled={pending}>
           {action === "disconnect"
             ? (pending ? "Disconnecting…" : "Withdraw Google consent")
             : (pending ? "Opening Google…" : "Agree and connect Google")}

@@ -1,27 +1,21 @@
 "use client";
-import { Card } from "@/components/ui/card";
-import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Accordion, AccordionItem, AccordionTrigger, AccordionContent } from "@/components/ui/accordion";
-import { Badge } from "@/components/ui/badge";
-
+import { ArrowRight, Bot, Check, Code2, MessageSquare, Plus, Trash2, Users } from "lucide-react";
+import Link from "next/link";
+import { useActionState, useEffect, useRef, useState } from "react";
+import { CopyButton } from "@/components/copy-button";
+import { fieldNames, FormPreview } from "@/components/form-preview";
+import { IntegrationWizard } from "@/components/integration-wizard";
+import { Group, Page } from "@/components/page";
+import { Alert } from "@/components/ui/alert";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
-import { Input } from "@/components/ui/input";
-import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
-import { Checkbox } from "@/components/ui/checkbox";
-
-import { ArrowRight, Bot, Check, Code2, MessageSquare, Plus, Trash2, Users } from "lucide-react";
-import Link from "next/link";
-import { useActionState, useState } from "react";
-import { createForm, updateForm } from "@/lib/actions/forms";
+import { NativeSelect } from "@/components/ui/native-select";
+import { toast } from "@/components/ui/toast";
+import { createForm, updateForm, type FormActionState } from "@/lib/actions/forms";
 import { FIELD_TYPES, type FormField, type FormSchema } from "@/lib/forms/types";
 import { ATTACHMENT_HELP } from "@/lib/forms/file-limits";
 import { buildDesignPrompt, designBriefExamples, parseAgentForm } from "@/lib/forms/agent";
-import { CopyButton } from "@/components/copy-button";
-import { FormPreview } from "@/components/form-preview";
-import { IntegrationWizard } from "@/components/integration-wizard";
 
 const initialFields: FormField[] = [
   { id: "name", label: "Full name", type: "text", required: true, maxLength: 120 },
@@ -31,54 +25,449 @@ const initialFields: FormField[] = [
 const templates = [
   { name: "Contact form", icon: MessageSquare, fields: initialFields },
   { name: "Join the waitlist", icon: Users, fields: initialFields.slice(0, 2) },
-  { name: "Project inquiry", icon: Code2, fields: [...initialFields.slice(0, 2), { id: "budget", label: "Project budget", type: "select" as const, required: true, options: ["Under $5,000", "$5,000–$15,000", "$15,000+"] }, { ...initialFields[2], label: "Tell us about your project" }] },
+  {
+    name: "Project inquiry",
+    icon: Code2,
+    fields: [
+      ...initialFields.slice(0, 2),
+      {
+        id: "budget",
+        label: "Project budget",
+        type: "select" as const,
+        required: true,
+        options: ["Under $5,000", "$5,000–$15,000", "$15,000+"],
+      },
+      { ...initialFields[2], label: "Tell us about your project" },
+    ],
+  },
 ];
 
-export function FormBuilder({ baseUrl, initialMode = "manual", initialForm }: { baseUrl: string; initialMode?: "manual" | "ai"; initialForm?: { id: string; name: string; schema: FormSchema; allowedOrigins: string[]; schemaVersion: number } }) {
+type BuilderProps = {
+  baseUrl: string;
+  initialMode?: "manual" | "ai";
+  initialForm?: {
+    id: string;
+    name: string;
+    schema: FormSchema;
+    allowedOrigins: string[];
+    schemaVersion: number;
+  };
+};
+
+function FieldRow({
+  labelRef,
+  field,
+  index,
+  update,
+  remove,
+}: {
+  labelRef?: React.Ref<HTMLInputElement>;
+  field: FormField;
+  index: number;
+  update: (patch: Partial<FormField>) => void;
+  remove?: () => void;
+}) {
+  const type = field.type;
+  return (
+    <fieldset className="field-row">
+      <legend className="sr-only">Field {index + 1}</legend>
+      <Label className="field">
+        <span>Label</span>
+        <input
+          ref={labelRef}
+          value={field.label}
+          required
+          maxLength={80}
+          onChange={(e) => update({ label: e.target.value })}
+        />
+      </Label>
+      <Label className="field">
+        <span>Type</span>
+        <NativeSelect
+          aria-label="Type"
+          value={type}
+          onChange={(e) =>
+            update({
+              type: e.target.value as FormField["type"],
+              options: e.target.value === "select" ? ["Option one"] : undefined,
+            })
+          }
+        >
+          {FIELD_TYPES.map((value) => (
+            <option key={value} value={value}>
+              {fieldNames[value]}
+            </option>
+          ))}
+        </NativeSelect>
+      </Label>
+      <Label className="field">
+        <span>Field key</span>
+        <input
+          aria-label={`Key for ${field.label}`}
+          value={field.id}
+          pattern="[a-z][a-z0-9_]*"
+          required
+          maxLength={50}
+          title="Start with a letter. Use lowercase letters, numbers and underscores."
+          onChange={(e) => update({ id: e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, "") })}
+        />
+      </Label>
+      <div className="actions">
+        <Label className="check">
+          <input
+            type="checkbox"
+            checked={field.required}
+            onChange={(e) => update({ required: e.target.checked })}
+          />
+          Required
+        </Label>
+        <Button
+          variant="destructive"
+          size="icon"
+          type="button"
+          disabled={!remove}
+          onClick={remove}
+          aria-label={`Remove ${field.label || "field " + (index + 1)}`}
+        >
+          <Trash2 size={14} />
+        </Button>
+      </div>
+      {type === "file" && (
+        <small className="wide">{ATTACHMENT_HELP} Only the workspace owner can download files.</small>
+      )}
+      {type === "select" && (
+        <Label className="field wide">
+          <span>Options</span>
+          <textarea
+            value={field.options?.join("\n") ?? ""}
+            rows={3}
+            aria-describedby={`options-${index}`}
+            onChange={(e) => update({ options: e.target.value.split("\n") })}
+          />
+          <small id={`options-${index}`}>Enter one option per line.</small>
+        </Label>
+      )}
+    </fieldset>
+  );
+}
+
+function DesignPrompt({ onImport }: { onImport: (form: ReturnType<typeof parseAgentForm>) => void }) {
+  const [brief, setBrief] = useState("");
+  const [json, setJson] = useState("");
+  const [error, setError] = useState("");
+  const prompt = buildDesignPrompt(brief);
+  function importForm() {
+    try {
+      onImport(parseAgentForm(json));
+      setError("");
+    } catch (error) {
+      setError(
+        error instanceof SyntaxError
+          ? "Copy the whole JSON reply from your AI and paste it again."
+          : error instanceof Error
+            ? error.message
+            : "Unable to import form. Check the reply and try again.",
+      );
+    }
+  }
+  return (
+    <div className="pad">
+      <Label className="field">
+        <span>What would you like to collect?</span>
+        <textarea
+          rows={4}
+          value={brief}
+          maxLength={5000}
+          onChange={(e) => setBrief(e.target.value)}
+          placeholder="A quote request for my cleaning business. Ask for a name, phone number and preferred date."
+        />
+      </Label>
+      <div className="actions" role="group" aria-label="Example descriptions">
+        <small>Try an example</small>
+        {designBriefExamples.map((example) => (
+          <Button
+            key={example.label}
+            variant="outline"
+            type="button"
+            aria-pressed={brief === example.brief}
+            onClick={() => setBrief(example.brief)}
+          >
+            {brief === example.brief && <Check size={14} aria-hidden="true" />}
+            {example.label}
+          </Button>
+        ))}
+      </div>
+      <p>Copy the prompt into a new chat with your AI assistant. You don’t need an API key.</p>
+      <div className="actions">
+        <CopyButton value={prompt} label="Copy AI prompt" />
+      </div>
+      <details>
+        <summary>Read the prompt</summary>
+        <pre className="code" tabIndex={0}>
+          {prompt}
+        </pre>
+      </details>
+      <Label className="field">
+        <span>Paste the JSON from your AI</span>
+        <textarea
+          rows={5}
+          value={json}
+          maxLength={64000}
+          onChange={(e) => {
+            setJson(e.target.value);
+            setError("");
+          }}
+          aria-describedby="import-help"
+        />
+        <small id="import-help">
+          Paste the whole reply. Importing replaces the name and fields in the editor. Review them before
+          saving.
+        </small>
+      </Label>
+      {error && <Alert variant="destructive">{error}</Alert>}
+      <div className="actions">
+        <Button type="button" disabled={!json.trim()} onClick={importForm}>
+          Import and review <ArrowRight size={15} />
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+export function FormBuilder({ baseUrl, initialMode = "manual", initialForm }: BuilderProps) {
   const [fields, setFields] = useState<FormField[]>(initialForm?.schema.fields ?? initialFields);
   const [name, setName] = useState(initialForm?.name ?? "");
   const [origins, setOrigins] = useState(initialForm?.allowedOrigins.join("\n") ?? "");
-  const [mode, setMode] = useState<"manual" | "ai">(initialMode);
-  const [brief, setBrief] = useState("");
-  const [json, setJson] = useState("");
-  const [importError, setImportError] = useState("");
-  const [notice, setNotice] = useState("");
-  const [state, action, pending] = useActionState(initialForm ? updateForm.bind(null, initialForm.id) : createForm, {});
-  const schema = { version: 1 as const, fields };
-
-  function update(index: number, patch: Partial<FormField>) {
-    setFields((current) => current.map((field, fieldIndex) => fieldIndex === index ? { ...field, ...patch } : field));
-  }
-  function importForm() {
+  const [mode, setMode] = useState<string>(initialMode);
+  const [expanded, setExpanded] = useState(false);
+  const [state, action, pending] = useActionState(async (previous: FormActionState, data: FormData) => {
     try {
-      const result = parseAgentForm(json);
-      setName(result.name); setFields(result.schema.fields); setImportError(""); setNotice("Imported. Check each field and the preview, then create your form."); setMode("manual");
-    } catch (error) { setImportError(error instanceof SyntaxError ? "That doesn’t look like the JSON reply. Copy the whole answer from your AI and paste it again." : error instanceof Error ? error.message : "Unable to import form."); }
+      return initialForm
+        ? await updateForm(initialForm.id, previous, data)
+        : await createForm(previous, data);
+    } catch {
+      return {
+        error: "Could not confirm the save. Check your connection and look in Forms before trying again.",
+      };
+    }
+  }, {});
+  const feedback = useRef<HTMLDivElement>(null);
+  const schema = { version: 1 as const, fields };
+  const back = initialForm
+    ? { href: `/forms/${initialForm.id}`, label: initialForm.name }
+    : { href: "/forms", label: "Forms" };
+  useEffect(() => {
+    if (state.error || state.success) feedback.current?.focus();
+  }, [state]);
+  const newLabel = useRef<HTMLInputElement>(null);
+  function addField() {
+    let i = fields.length + 1;
+    while (fields.some((field) => field.id === `field_${i}`)) i++;
+    setFields([
+      ...fields,
+      { id: `field_${i}`, label: "New field", type: "text", required: false, maxLength: 500 },
+    ]);
+    requestAnimationFrame(() => newLabel.current?.select());
   }
+  if (state.success && initialForm)
+    return (
+      <Page title="Edit form" back={back} layout="narrow">
+        <div ref={feedback} tabIndex={-1} role="status" className="stack">
+          <h2 className="actions">
+            <Check size={16} />
+            {state.success}
+          </h2>
+          <p>If you changed the fields, update your website to match.</p>
+          <div className="actions">
+            <Button asChild>
+              <Link href={back.href}>
+                Open form
+                <ArrowRight size={15} />
+              </Link>
+            </Button>
+          </div>
+        </div>
+      </Page>
+    );
+  if (state.created)
+    return <CreatedForm created={state.created} baseUrl={baseUrl} name={name} schema={schema} />;
+  const save = mode === "manual" && (
+    <Button type="submit" form="form-editor" disabled={pending}>
+      {pending ? "Saving…" : initialForm ? "Save changes" : "Create form"}
+    </Button>
+  );
+  return (
+    <Page title={initialForm ? "Edit form" : "Create a form"} back={back} actions={save}>
+      <div className="form-builder">
+        <Tabs value={mode} onValueChange={setMode}>
+          <div className="toolbar">
+            <TabsList aria-label="Form creation method">
+              <TabsTrigger value="manual" disabled={pending}>
+                Form editor
+              </TabsTrigger>
+              <TabsTrigger value="ai" disabled={pending}>
+                <Bot size={15} />
+                Build with AI
+              </TabsTrigger>
+            </TabsList>
+          </div>
+          <TabsContent value="ai" forceMount hidden={mode !== "ai"}>
+            <DesignPrompt
+              onImport={(result) => {
+                setName(result.name);
+                setFields(result.schema.fields);
+                setMode("manual");
+                toast("Imported. Review the fields before saving.");
+                window.scrollTo(0, 0);
+              }}
+            />
+          </TabsContent>
+          <TabsContent value="manual">
+            <form action={action} id="form-editor" aria-busy={pending}>
+              <input type="hidden" name="schema" value={JSON.stringify(schema)} />
+              {initialForm && <input type="hidden" name="schemaVersion" value={initialForm.schemaVersion} />}
+              <div className="pad">
+                {state.error && (
+                  <div ref={feedback} tabIndex={-1}>
+                    <Alert variant="destructive">{state.error}</Alert>
+                  </div>
+                )}
+                <Label className="field">
+                  <span>Form name</span>
+                  <input
+                    name="name"
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    placeholder="e.g. Website contact form"
+                    required
+                    minLength={2}
+                    maxLength={100}
+                  />
+                </Label>
+                <div className="actions" role="group" aria-label="Templates">
+                  <small>Start with</small>
+                  {templates.map(({ name: title, icon: Icon, fields: templateFields }) => (
+                    <Button
+                      variant="outline"
+                      type="button"
+                      key={title}
+                      onClick={() => {
+                        setName(title);
+                        setFields(templateFields);
+                      }}
+                    >
+                      <Icon size={14} />
+                      {title}
+                    </Button>
+                  ))}
+                </div>
+                <button
+                  className="form-disclosure"
+                  type="button"
+                  aria-expanded={expanded}
+                  aria-controls="website-access"
+                  onClick={() => setExpanded(!expanded)}
+                >
+                  Website access <small>Optional</small>
+                </button>
+                <div id="website-access" hidden={!expanded}>
+                  <Label className="field">
+                    <span>Allowed website origins</span>
+                    <textarea
+                      name="allowedOrigins"
+                      value={origins}
+                      onChange={(e) => setOrigins(e.target.value)}
+                      rows={2}
+                      placeholder={"https://example.com\nhttps://www.example.com"}
+                      aria-describedby="access-help"
+                    />
+                    <small id="access-help">
+                      Enter one website address per line, without a page path. Leave blank to accept enquiries
+                      from any website.
+                    </small>
+                  </Label>
+                </div>
+              </div>
+              <Group title="Fields" count={fields.length}>
+                {fields.map((field, index) => (
+                  <FieldRow
+                    labelRef={index === fields.length - 1 ? newLabel : undefined}
+                    key={index}
+                    index={index}
+                    field={field}
+                    update={(patch) =>
+                      setFields(fields.map((item, i) => (i === index ? { ...item, ...patch } : item)))
+                    }
+                    remove={
+                      fields.length === 1 ? undefined : () => setFields(fields.filter((_, i) => i !== index))
+                    }
+                  />
+                ))}
+                <div className="pad">
+                  <div className="actions">
+                    <Button variant="outline" type="button" disabled={fields.length >= 30} onClick={addField}>
+                      <Plus size={15} />
+                      Add field
+                    </Button>
+                    <small>{fields.length} of 30</small>
+                  </div>
+                  <small>
+                    Each field key must match the key on your website.
+                    {initialForm && " Existing responses keep their original fields."}
+                  </small>
+                </div>
+              </Group>
+            </form>
+          </TabsContent>
+        </Tabs>
+        <FormPreview name={name} fields={fields} />
+      </div>
+    </Page>
+  );
+}
 
-  if (state.success && initialForm) return <Card className="success-card"><h2>{state.success}</h2><Button asChild variant="default"><Link className="button button-primary" href={`/forms/${initialForm.id}`}>Open form<ArrowRight size={15} /></Link></Button></Card>;
-  if (state.created) {
-    const endpoint = `${baseUrl}/api/v1/forms/${state.created.slug}/submissions`;
-    return <><Card className="success-card"><span className="success-icon"><Check size={24} /></span><h2>Form created. Connect your website below.</h2><div className="secret-row"><span><strong>Publishable key</strong><code>{state.created.key}</code></span><CopyButton value={state.created.key} label="Copy key" /></div><p className="quiet-note">Save this key before leaving. It won&apos;t be shown again.</p><div className="success-actions"><Button asChild variant="outline"><Link className="button button-secondary" href={`/forms/${state.created.id}`}>Open form <ArrowRight size={15} /></Link></Button></div></Card><IntegrationWizard id={state.created.id} name={state.created.name ?? name} endpoint={endpoint} schema={state.created.schema ?? schema} initialKey={state.created.key} keyPrefix={state.created.key.slice(0, 12)} origins={state.created.allowedOrigins ?? []} checkedAt={null} latestAt={null} /></>;
-  }
-
-  return <div className="builder-workspace"><Tabs className="builder-editor" value={mode} onValueChange={value => setMode(value as typeof mode)}><TabsList className="builder-modes" aria-label="Form creation method"><TabsTrigger value="manual"><Plus size={15} />Form editor</TabsTrigger><TabsTrigger value="ai"><Bot size={15} />Build with AI</TabsTrigger></TabsList>
-    <TabsContent value="ai"><Card className="panel ai-composer">
-      <header className="guide-head"><h2>Build with your AI assistant</h2><p>No AI API key needed. Review the fields before creating your form.</p></header>
-      <ol className="ai-steps">
-        <li><span className="guide-marker" aria-hidden="true">1</span><div><h3>Describe what you want to collect</h3><Label className="field"><span className="sr-only">What would you like to collect?</span><Textarea rows={4} value={brief} maxLength={5000} onChange={e => setBrief(e.target.value)} placeholder="A quote request form for my cleaning business. Ask for name, phone, address, type of clean, and preferred date…" /></Label><div className="brief-examples" role="group" aria-label="Example descriptions"><span>Try an example:</span>{designBriefExamples.map(example => <Button key={example.label} variant="outline" type="button" className="button button-secondary button-small" aria-pressed={brief === example.brief} onClick={() => setBrief(example.brief)}>{example.label}</Button>)}</div></div></li>
-        <li><span className="guide-marker" aria-hidden="true">2</span><div><h3>Copy the prompt into your AI</h3><p>Paste it into a new chat with your assistant.</p><div className="prompt-action"><CopyButton primary value={buildDesignPrompt(brief)} label="Copy AI prompt" /></div><details className="prompt-preview"><summary>Read the prompt</summary><pre tabIndex={0}>{buildDesignPrompt(brief)}</pre></details></div></li>
-        <li><span className="guide-marker" aria-hidden="true">3</span><div><h3>Paste the answer back here</h3><p>Include the whole reply, including any code block.</p><Label className="field"><span className="sr-only">Paste the JSON from your AI</span><Textarea className="json-input" rows={5} value={json} maxLength={64000} onChange={e => { setJson(e.target.value); setImportError(""); }} placeholder={'{"name":"Quote request","schema":{"version":1,"fields":[…]}}'} /></Label>{importError && <Alert variant="destructive" className="form-error" role="alert"><AlertDescription>{importError}</AlertDescription></Alert>}<Button variant="default" className="button button-primary" type="button" disabled={!json.trim()} onClick={importForm}>Import and review <ArrowRight size={15} /></Button></div></li>
-      </ol>
-    </Card></TabsContent>
-    {notice && <Alert className="import-notice" role="status"><AlertDescription><Check size={16} />{notice}</AlertDescription></Alert>}
-    <TabsContent value="manual" forceMount hidden={mode === "ai"}><form action={action} className="builder-layout">
-      <input type="hidden" name="schema" value={JSON.stringify(schema)} />
-      {initialForm && <input type="hidden" name="schemaVersion" value={initialForm.schemaVersion} />}
-      <Card className="panel form-section"><div className="section-heading"><span className="step">1</span><div><h2>Form details</h2></div></div><div className="template-options">{templates.map(({ name: title, icon: Icon, fields: templateFields }) => <Button variant="ghost" type="button" key={title} onClick={() => { setName(title); setFields(templateFields); }}><Icon size={17} /><span>{title}</span></Button>)}</div><Label className="field"><span>Form name</span><Input name="name" value={name} onChange={e => setName(e.target.value)} placeholder="e.g. Website contact form" required minLength={2} maxLength={100} /></Label><Accordion type="single" collapsible><AccordionItem value="details" className="origin-details"><AccordionTrigger>Website access <span>Optional</span></AccordionTrigger><AccordionContent forceMount><Label className="field"><span>Allowed website origins</span><Textarea name="allowedOrigins" value={origins} onChange={e => setOrigins(e.target.value)} rows={2} placeholder={"https://example.com\nhttps://www.example.com"} /><small>One full origin per line. Leave empty to accept any website origin.</small></Label></AccordionContent></AccordionItem></Accordion></Card>
-      <Card className="panel form-section"><div className="section-heading"><span className="step">2</span><div><h2>Fields <Badge variant="secondary" className="count-badge">{fields.length}</Badge></h2></div></div><div className="field-list">{fields.map((field, index) => <div className="field-row" key={index}><div className="field-row-title"><span className="field-number">{String(index + 1).padStart(2, "0")}</span><strong>{field.label || "Untitled field"}</strong><Button variant="ghost" size="icon" className="icon-button danger" type="button" disabled={fields.length === 1} onClick={() => setFields(current => current.filter((_, i) => i !== index))} aria-label={`Remove ${field.label}`}><Trash2 size={15} /></Button></div><div className="field-row-grid"><Label className="field"><span>Label</span><Input value={field.label} required maxLength={80} onChange={e => update(index, { label: e.target.value })} /></Label><Label className="field"><span>Type</span><NativeSelect aria-label="Type" value={field.type} onChange={e => update(index, { type: e.target.value as FormField["type"], options: e.target.value === "select" ? ["Option one"] : undefined })}>{FIELD_TYPES.map(type => <NativeSelectOption value={type} key={type}>{type === "file" ? "File upload" : type}</NativeSelectOption>)}</NativeSelect></Label></div><div className="field-row-bottom"><Label className="field-key">Field key <Input aria-label={`Key for ${field.label}`} value={field.id} pattern="[a-z][a-z0-9_]*" required maxLength={50} onChange={e => update(index, { id: e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, "") })} /></Label><Label className="check-field"><Checkbox  checked={field.required} onCheckedChange={checked => update(index, { required: (checked === true) })} /><span>Required</span></Label></div>{field.type === "file" && (
-      <p className="quiet-note">{ATTACHMENT_HELP} Only the workspace owner can download files.</p>
-    )}{field.type === "select" && <Label className="field"><span>Options <small>comma separated</small></span><Input value={field.options?.join(", ") ?? ""} onChange={e => update(index, { options: e.target.value.split(",").map(option => option.trim()) })} /></Label>}</div>)}</div><Button variant="outline" className="button button-secondary add-field" type="button" disabled={fields.length >= 30} onClick={() => setFields(current => { let i = current.length + 1; while (current.some(field => field.id === `field_${i}`)) i++; return [...current, { id: `field_${i}`, label: "New field", type: "text", required: false, maxLength: 500 }]; })}><Plus size={16} />Add field <small>{fields.length}/30</small></Button></Card>
-      {state.error && <Alert variant="destructive" className="form-error" role="alert"><AlertDescription>{state.error}</AlertDescription></Alert>}<div className="builder-footer">{initialForm && <p>Existing responses keep their original fields.</p>}<Button variant="default" className="button button-primary" disabled={pending}>{pending ? "Saving…" : initialForm ? "Save changes" : "Create form"}<ArrowRight size={15} /></Button></div>
-    </form></TabsContent></Tabs><FormPreview name={name} fields={fields} /></div>;
+function CreatedForm({
+  created,
+  baseUrl,
+  name,
+  schema,
+}: {
+  created: NonNullable<FormActionState["created"]>;
+  baseUrl: string;
+  name: string;
+  schema: FormSchema;
+}) {
+  const feedback = useRef<HTMLDivElement>(null);
+  useEffect(() => feedback.current?.focus(), []);
+  return (
+    <Page
+      title="Connect your website"
+      back={{ href: "/forms", label: "Forms" }}
+      actions={
+        <Button asChild variant="outline">
+          <Link href={`/forms/${created.id}`}>Open form</Link>
+        </Button>
+      }
+    >
+      <div ref={feedback} tabIndex={-1} className="pad form-created">
+        <h2 role="status">Form created. Connect your website below.</h2>
+        <p>Save your publishable key before leaving. You won’t see it again.</p>
+        <div className="actions">
+          <code className="code">{created.key}</code>
+          <CopyButton value={created.key} label="Copy key" />
+        </div>
+      </div>
+      <IntegrationWizard
+        id={created.id}
+        name={created.name ?? name}
+        endpoint={`${baseUrl}/api/v1/forms/${created.slug}/submissions`}
+        schema={created.schema ?? schema}
+        initialKey={created.key}
+        keyPrefix={created.key.slice(0, 12)}
+        origins={created.allowedOrigins ?? []}
+        checkedAt={null}
+        latestAt={null}
+      />
+    </Page>
+  );
 }

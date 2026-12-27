@@ -30,7 +30,15 @@ export function UIProviders({ children }: { children: React.ReactNode }) {
     focusTarget.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     // Only one question at a time. A second one answers the first with no.
     resolve.current?.(false);
-    return new Promise<boolean>(answer => { resolve.current = answer; setQuestion(next); setOpen(true); });
+    return new Promise<boolean>(answer => {
+      resolve.current = answer;
+      // Asked from inside a form action, React would hold the box back until the action ends,
+      // and the action waits for the box. A timer steps out of that.
+      setTimeout(() => {
+        setQuestion(next);
+        setOpen(true);
+      });
+    });
   }
   const [title, ...rest] = question?.text.split(/(?<=\?)\s+/) ?? [""];
 

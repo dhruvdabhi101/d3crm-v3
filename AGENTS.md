@@ -32,8 +32,9 @@ Write the product for an owner-operator who isn't technical. Use plain language,
 | Ambient or module type overrides | `types/*.d.ts` | Only for augmenting third-party modules (for example `next-auth.d.ts`) |
 | Action state types | Exported from the action file | `export type FormActionState = { error?: string; success?: string; ... }` |
 | Feature components | `components/<feature-name>.tsx` | kebab-case file, PascalCase export, one main component per file |
-| Primitive UI | `components/ui/*` | shadcn-generated. Change rarely, and only to fix a primitive. |
-| Styles | `app/ui.css`, `app/globals.css`, `app/brand.css` | See CSS below |
+| Shared parts | `components/page.tsx`, `lead-status.tsx`, `ui-providers.tsx` | `Page`, `Group`, `Row`, `Empty`, `Props`, `Figures`, `Pager`; the status circle; `useConfirm` |
+| Primitive UI | `components/ui/*` | Radix behaviour from shadcn, without Tailwind classes. The look comes from `data-slot` and classes in `app/styles`. |
+| Styles | `app/styles/*` | See CSS below |
 | Unit tests | `lib/**/*.test.ts` next to the module | Security and permission tests live in `lib/security/*.test.ts` |
 | UI tests | `tests/ui/*.spec.ts` | Need an isolated local `_test` database (see Testing) |
 | Scripts | `scripts/*` | Seeding, integration, and migration checks |
@@ -47,7 +48,7 @@ Write the product for an owner-operator who isn't technical. Use plain language,
   2. `rateLimit(...)` for anything that writes or sends
   3. Parse input (Zod or the domain parser)
   4. Write with `db` (use `db.$transaction` for multi-step writes)
-  5. `revalidatePath(...)`
+  5. `revalidatePath(...)`, never `("/", "layout")`: it also throws away the guides and posts, which are made at build time and then answer 404. Use `("/(app)", "layout")`
   6. Return a state object
 
   Catch `RequestError` and return `{ error: error.message }`. Re-throw anything else. Never return raw Prisma errors to the client.
@@ -72,31 +73,46 @@ Write the product for an owner-operator who isn't technical. Use plain language,
 - Production uses `prisma migrate deploy` only. Never use `db push` against a shared or production database.
 - Never invent metrics, testimonials, or customer counts in product or marketing copy.
 
+## The patch on Next.js
+
+`patches/next@15.5.31.patch` repairs two faults in the React that ships inside Next 15.5. pnpm applies it on install.
+
+1. A wake-up that arrives while React is drawing was dropped. A save went through and the button stayed on "Saving…" for ever, in about one of nine saves. Newer React has the same line (`pingSuspendedRoot`).
+2. A page could fail to hydrate (error 418) and draw twice.
+
+When you upgrade Next, remove the patch and its lines in `pnpm-workspace.yaml`, then save an enquiry and add a note 50 times each on a production build and see whether the button always comes back.
+
 ## CSS
 
-There are three files, loaded in this order by `app/layout.tsx`:
+d3CRM looks like the other d3tech apps (d3desk, Baki, Otlo, Patrak): a grey rail, a white page, thin lines between rows instead of cards, small type, one filled button on a screen, a side panel to add or edit. Only the green accent is its own.
 
-1. **`app/ui.css`**: Tailwind import and the `@theme inline` mapping from our tokens to shadcn's colour names. Edit only to map a new token.
-2. **`app/globals.css`**: base element styles and older layout rules. Don't add new feature styles here.
-3. **`app/brand.css`**: the current identity and **where new styles go**. The authoritative colour tokens are in its `:root` block (`--ink`, `--muted`, `--faint`, `--canvas`, `--surface`, `--line`, `--line-strong`, `--accent`, `--accent-strong`, `--accent-soft`, `--danger`, `--radius`).
+`app/layout.tsx` loads three files. They only import others:
+
+1. **`app/ui.css`**: Tailwind and the few of our tokens that it knows by name.
+2. **`app/globals.css`**: the base in `app/styles/`, shared by every screen: `tokens`, `base`, `controls`, `shell`, `lists`, `overlays`, `parts`.
+3. **`app/brand.css`**: one file for each area in `app/styles/`: `overview` (with search and the demo), `inbox`, `forms`, `office` (settings and access), `reports` (with clients, templates and activity), `account` (sign-in pages), `site` (public pages). `app/landing.css` belongs to the home page alone.
 
 ### Writing styles
 
-- **Semantic class names per feature**, prefixed with the feature: `.guide-rail`, `.guide-panel`, `.route-option`, `.handoff-actions`. Put each feature in one commented block at the end of `brand.css`. Don't spread one feature across files.
-- **Use tokens, not raw values.** Colours come from `var(--…)`. If you need a colour that doesn't exist yet, add a named token at the top of your feature block (as `--guide-*` does) and reference it. Don't put raw hex inside rules.
-- **Tailwind utilities** belong in `components/ui/*` primitives. Feature components use semantic classes. Don't mix long utility strings into feature markup.
-- **Spacing** uses 4px steps (4, 8, 12, 16, 20, 24, 28, 32, 40, 48).
-- **Type sizes** use the existing rem scale: `.75`, `.8125`, `.875`, `.9375rem` for UI text; `1.1875`–`1.375rem` for panel headings; page titles come from `PageHeader`. Headings are never italic.
-- **Layout**: use CSS grid with `minmax(0, 1fr)` tracks, add `min-width: 0` on grid children that hold text or code, and use `overflow-wrap: anywhere` for user content, URLs, and keys.
-- **Breakpoints**: `900px` (two columns to one) and `620px` (phone). Reuse them; don't invent new ones.
-- **States**: every interactive element needs hover, `:focus-visible` (the global outline uses `--accent`), active, and disabled styles. Style selected and checked states with `:has(input:checked)`, `[aria-current]`, `[aria-pressed]`, or `[data-state]`. Never use a colour-only signal.
-- **Motion**: animate only `transform`, `opacity`, and colours, for 120–180ms, with `--ease-out`. Add a `prefers-reduced-motion: reduce` override for every transition you add.
-- **No horizontal scroll** at 320, 375, 414, or 768px wide.
+- **Start from the base.** `.bar`, `.group`, `.entry`, `.list`, `.record`, `.props`, `.figures`, `.toolbar`, `.jump`, `.chips`, `.switch`, `.board`, `.form`, `.fields`, `.field`, `.actions`, `.empty`, `.tag`, `.callout` cover most screens. `components/page.tsx` has them as components.
+- **New styles** go into the file of their area, inside its `@layer components`, with semantic class names that begin with the feature (`.story-desk`, `.week-track`).
+- **Use tokens, not raw values.** Colours, radius, heights and motion come from `app/styles/tokens.css`. A colour that is missing gets a name there or once at the top of your file.
+- **Controls** are `--control` high: small with a mouse, 44px on touch. Text in fields is 16px on phones, so that iOS does not zoom.
+- **Tailwind utilities** only for a one-off layout.
+- **Digits**: `tabular-nums` is set where numbers stand in a column, not on the page, because Inter then widens the hyphen in "follow-up".
+- **Layout**: CSS grid with `minmax(0, 1fr)` tracks, `min-width: 0` on children that hold text or code, `overflow-wrap: anywhere` for user content, URLs and keys. The rail becomes a dock at 760px.
+- **States**: every interactive element needs hover (inside `@media (hover: hover) and (pointer: fine)`), `:focus-visible`, active and disabled. Show chosen states with `[aria-current]`, `[aria-pressed]`, `[data-state]` or `:has(:checked)`. Never by colour alone.
+- **Motion**: only `transform`, `opacity` and colours, with `--quick` or `--panel`. `base.css` turns it off for people who prefer less.
+- **No horizontal scroll** at 320, 375, 414 or 768px wide.
 
 ## Components and UX
 
 - **JSX layout**: write new or substantially changed components on multiple lines, one block per element, so diffs stay readable. Don't reformat untouched files just for style.
-- **Reuse before you build**: `PageHeader`, `EmptyState`, `StatusPill`, `CopyButton` (has a `primary` variant), and the shadcn primitives.
+- **Every workspace screen is a `<Page>`** with its title, count and actions in the bar. Rows run edge to edge; prose, forms and settings use `layout="narrow"` or `"padded"`.
+- **Reuse before you build**: the parts of `components/page.tsx`, `LeadStatus`, `StatusPill`, `CopyButton`, and the primitives.
+- **One filled button on a screen.** Others are `outline` or `ghost`. Adding or editing one thing opens in a `Sheet`.
+- **Ask before what is hard to undo** with `useConfirm()({ text, yes, danger })`: the first sentence is the question, `yes` is the action's own name.
+- **Say that it worked** with `toast("…")` when the screen does not show it.
 - **Forms**: always use a `<Label className="field">` wrapper with a visible label. Put help text in `<small id>` linked by `aria-describedby`. Show errors in `<Alert variant="destructive" role="alert">` and success in `role="status"`.
 - **Multi-step flows** follow the setup-guide pattern (`components/integration-wizard.tsx`): a step rail with `aria-current="step"`, one panel at a time, Back and Continue in a footer, and a "Step N of M" live region on mobile.
 - **Choices**: use native radio, checkbox, or select inputs (styled), not `div`s with click handlers.

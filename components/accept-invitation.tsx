@@ -1,12 +1,25 @@
 "use client";
-import { Alert, AlertDescription } from "@/components/ui/alert";
 
-import { Button } from "@/components/ui/button";
-
+import { signOut } from "next-auth/react";
 import { useActionState } from "react";
-import { UserPlus } from "lucide-react";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
 import { acceptInvitation } from "@/lib/actions/organization";
+
 export function AcceptInvitation({ token }: { token: string }) {
   const [state, action, pending] = useActionState(acceptInvitation, {});
-  return <form action={action}><input type="hidden" name="token" value={token} />{state.error && <Alert variant="destructive" className="form-error" role="alert"><AlertDescription>{state.error}</AlertDescription></Alert>}<Button variant="default" className="button button-primary" disabled={pending}><UserPlus size={16} />{pending ? "Joining…" : "Accept invitation"}</Button></form>;
+  const signInAgain = `/sign-in?callbackUrl=${encodeURIComponent(`/invitations?token=${token}`)}`;
+  return (
+    <form action={action} className="form">
+      <input type="hidden" name="token" value={token} />
+      {state.error && (
+        <Alert variant="destructive">
+          <AlertDescription>{state.error}</AlertDescription>
+        </Alert>
+      )}
+      <Button disabled={pending}>{pending ? "Joining…" : "Accept invitation"}</Button>
+      {/* The sign-in page sends a signed-in person away, so changing account starts with signing out. */}
+      <Button type="button" variant="ghost" onClick={() => signOut({ callbackUrl: signInAgain })}>Use another account</Button>
+    </form>
+  );
 }

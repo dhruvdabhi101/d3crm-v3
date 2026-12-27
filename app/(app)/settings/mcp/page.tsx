@@ -1,13 +1,13 @@
-import Link from "next/link";
 import { CopyButton } from "@/components/copy-button";
-import { PageHeader } from "@/components/page-header";
+import { Group, Page, Row } from "@/components/page";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import { disconnectMcp } from "@/lib/actions/mcp";
 import { db } from "@/lib/db";
 import { manageForms, mcpResource } from "@/lib/mcp/oauth";
 import { getCurrentContext } from "@/lib/permissions";
+
+export const metadata = { title: "AI connections" };
 
 export default async function McpSettingsPage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
   const { organization, membership, session, user } = await getCurrentContext();
@@ -20,51 +20,41 @@ export default async function McpSettingsPage({ searchParams }: { searchParams: 
     orderBy: { createdAt: "desc" },
   });
 
+  function access(connection: (typeof connections)[number]) {
+    if (!connection.accessUntil) return "Waiting for the AI app to connect";
+    return canManage && connection.canManage ? "Can view and manage forms" : "Can view forms";
+  }
+
   return (
-    <div className="page page-narrow">
-      <PageHeader title="AI connections" action={<Link className="text-link" href="/settings">Back to settings</Link>} />
-      {error && (
-        <Alert variant="destructive" role="alert">
-          <AlertDescription>{error === "rate" ? "Too many requests. Wait a moment and try again." : "This connection request expired or the workspace changed. Start again in your AI app."}</AlertDescription>
-        </Alert>
-      )}
-      <Card className="panel form-section">
-        <div className="section-heading"><div><h2>Connect an AI app</h2></div></div>
-        <div className="connection-form">
-          <p>Add this URL as a remote MCP server in your AI app. Sign in to d3CRM and choose what the app can do in {organization.name}.</p>
-          <p><code>{url}</code></p>
-          <CopyButton value={url} label="Copy server URL" />
-        </div>
-      </Card>
-      <Card className="panel form-section">
-        <div className="section-heading"><div><h2>Connected apps</h2></div></div>
-        {connections.length === 0 ? (
-          <div className="connection-form"><p>You have no connected AI apps in this workspace.</p></div>
-        ) : (
-          <div className="delivery-list">
-            {connections.map(connection => (
-              <div key={connection.id}>
-                <span>
-                  <strong>{connection.client.name}</strong>
-                  <small>{connection.accessUntil
-                    ? canManage && connection.canManage ? "Can view and manage forms" : "Can view forms"
-                    : "Waiting for the AI app to connect"}</small>
-                </span>
-                <form action={disconnectMcp}>
-                  <input type="hidden" name="id" value={connection.id} />
-                  <Button
-                    className="button button-secondary button-small"
-                    variant="outline"
-                    aria-label={`Disconnect ${connection.client.name}`}
-                  >
-                    Disconnect
-                  </Button>
-                </form>
-              </div>
-            ))}
-          </div>
+    <Page title="AI connections" back={{ href: "/settings", label: "Settings" }} layout="narrow">
+      <div className="settings">
+        {error && (
+          <Alert variant="destructive">
+            <AlertDescription>{error === "rate" ? "Too many requests. Wait a moment and try again." : "This connection request expired or the workspace changed. Start again in your AI app."}</AlertDescription>
+          </Alert>
         )}
-      </Card>
-    </div>
+        <Group title="Connect an AI app">
+          <div className="pad">
+            <p>Add this URL as a remote MCP server in your AI app. Sign in to d3CRM and choose what the app can do in {organization.name}.</p>
+            <code className="code">{url}</code>
+            <CopyButton value={url} label="Copy server URL" primary />
+          </div>
+        </Group>
+        <Group
+          title="Connected apps"
+          count={connections.length || undefined}
+          hint={connections.length ? undefined : "You have no connected AI apps in this workspace. Add the server URL above to an AI app to connect one."}
+        >
+          {connections.map(connection => (
+            <Row key={connection.id} title={connection.client.name} sub={access(connection)}>
+              <form action={disconnectMcp} className="form">
+                <input type="hidden" name="id" value={connection.id} />
+                <Button variant="destructive" aria-label={`Disconnect ${connection.client.name}`}>Disconnect</Button>
+              </form>
+            </Row>
+          ))}
+        </Group>
+      </div>
+    </Page>
   );
 }

@@ -17,7 +17,7 @@ test("legal documents remain readable and linked on mobile", async ({ page }) =>
 test("signup starts unchecked and submits separate affirmative choices with the notice revision", async ({ page }) => {
   await page.goto("/sign-up");
   await page.getByLabel("Your name", { exact: true }).fill("Alex Morgan");
-  await page.getByLabel("Organization", { exact: true }).fill("Alex’s workspace");
+  await page.getByLabel("Workspace name", { exact: true }).fill("Alex’s workspace");
   await page.getByLabel("Email", { exact: true }).fill("alex@example.test");
   await page.getByLabel(/^Password/).fill("A-valid-password-2026");
   const terms = page.getByRole("checkbox", { name: /I am at least 18/ });
@@ -49,7 +49,7 @@ test("Google signup asks for separate consent and binds workspace details to Goo
   const googleConsent = page.getByRole("checkbox", { name: /I agree to use my Google email/ });
   await expect(googleConsent).not.toBeChecked();
   await page.getByLabel("Your name", { exact: true }).fill("Google Signup");
-  await page.getByLabel("Organization", { exact: true }).fill("Google Signup Workspace");
+  await page.getByLabel("Workspace name", { exact: true }).fill("Google Signup Workspace");
   await page.getByRole("checkbox", { name: /I am at least 18/ }).check();
   await page.getByRole("checkbox", { name: /I consent to using/ }).check();
   await googleConsent.check();

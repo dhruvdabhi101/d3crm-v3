@@ -1,59 +1,165 @@
-
+import { CalendarDays, Inbox, SearchX } from "lucide-react";
+import Link from "next/link";
+import { FollowUpControls } from "@/components/follow-up-controls";
+import { JumpLine } from "@/components/inbox-views";
+import { LeadStatus } from "@/components/lead-status";
+import { Empty, Group, Page, Pager, Row } from "@/components/page";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
-
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
-import Link from "next/link";
-import { CalendarDays, ChevronLeft, ChevronRight, Filter, Inbox } from "lucide-react";
-import { EmptyState } from "@/components/empty-state";
-import { FollowUpControls, FollowUpFeedback } from "@/components/follow-up-controls";
-import { PageHeader } from "@/components/page-header";
+import { FOLLOW_UP_PERIODS, followUpFilters, followUpLink, type FollowUpFilters, type FollowUpPeriod } from "@/lib/follow-up-filters";
 import { followUpAgenda } from "@/lib/follow-ups";
-import { FOLLOW_UP_PERIODS, followUpFilters, followUpLink, type FollowUpPeriod } from "@/lib/follow-up-filters";
 import { contactName } from "@/lib/forms/contact";
-import { pageNumber, statusLabel } from "@/lib/leads";
+import { pageNumber } from "@/lib/leads";
 import { getCurrentContext } from "@/lib/permissions";
 
-const periodLabels: Record<FollowUpPeriod, string> = { overdue: "Overdue", today: "Today", upcoming: "Next 7 days", all: "All scheduled" };
-const dateLabel = (date: string) => new Intl.DateTimeFormat("en", { weekday: "short", month: "short", day: "numeric", year: "numeric", timeZone: "UTC" }).format(new Date(`${date}T00:00:00.000Z`));
+export const metadata = { title: "Follow-ups" };
 
-export default async function FollowUpsPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+const DAY = 86400_000;
+const periodLabels: Record<FollowUpPeriod, string> = { overdue: "Overdue", today: "Today", upcoming: "Next 7 days", all: "All scheduled" };
+const NOTHING: Record<FollowUpPeriod, string> = {
+  overdue: "Nothing overdue",
+  today: "No follow-ups today",
+  upcoming: "No follow-ups in the next 7 days",
+  all: "No scheduled follow-ups",
+};
+
+const isoDay = (date: Date) => date.toISOString().slice(0, 10);
+const dateLabel = (day: string) => new Intl.DateTimeFormat("en", { weekday: "short", month: "short", day: "numeric", year: "numeric", timeZone: "UTC" }).format(new Date(`${day}T00:00:00.000Z`));
+
+type FollowUpsPageProps = { searchParams: Promise<Record<string, string | string[] | undefined>> };
+
+export default async function FollowUpsPage({ searchParams }: FollowUpsPageProps) {
   const { organization, user, membership } = await getCurrentContext();
   const params = await searchParams;
   const filters = followUpFilters(params);
   const now = new Date();
+  const today = isoDay(now);
   const agenda = await followUpAgenda(organization.id, user.id, filters, pageNumber(typeof params.page === "string" ? params.page : undefined), now);
   const canWrite = membership.role !== "VIEWER";
   const unavailableForm = Boolean(filters.form && !agenda.forms.some(form => form.id === filters.form));
+  const filtered = filters.assignee !== "all" || Boolean(filters.form);
+
   const days = new Map<string, typeof agenda.rows>();
   for (const row of agenda.rows) {
     if (!row.followUpAt) continue;
-    const date = row.followUpAt.toISOString().slice(0, 10);
-    if (!days.has(date)) days.set(date, []);
-    days.get(date)!.push(row);
+    const day = isoDay(row.followUpAt);
+    days.set(day, [...(days.get(day) ?? []), row]);
   }
-  return <div className="page follow-up-page">
-    <PageHeader title="Follow-ups" description={`${agenda.total.toLocaleString()} ${agenda.total === 1 ? "enquiry" : "enquiries"} scheduled`} action={<Button asChild variant="outline"><Link className="button button-secondary" href="/submissions"><Inbox size={16} aria-hidden />Inbox</Link></Button>} />
-    <nav className="segmented follow-up-periods" aria-label="Follow-up period">{FOLLOW_UP_PERIODS.map(period => <Link key={period} href={followUpLink(filters, { period })} aria-current={filters.period === period ? "page" : undefined}>{periodLabels[period]}<span>{agenda.counts[period].toLocaleString()}</span></Link>)}</nav>
-    <form key={JSON.stringify(filters)} className="follow-up-filters" method="get">
+  const dates = filters.period === "upcoming"
+    ? `${dateLabel(isoDay(new Date(now.getTime() + DAY)))} to ${dateLabel(isoDay(new Date(now.getTime() + 7 * DAY)))}, UTC`
+    : "Dates are in UTC";
+
+  return (
+    <Page
+      title="Follow-ups"
+      count={agenda.total.toLocaleString()}
+      actions={
+        <Button asChild variant="outline">
+          <Link href="/submissions">
+            <Inbox size={15} aria-hidden="true" />
+            Inbox
+          </Link>
+        </Button>
+      }
+    >
+      <JumpLine label="Follow-up period" current={filters.period}>
+        {FOLLOW_UP_PERIODS.map(period => (
+          <Link key={period} href={followUpLink(filters, { period })} aria-current={filters.period === period ? "page" : undefined}>
+            {periodLabels[period]}
+            <span className="count">{agenda.counts[period].toLocaleString()}</span>
+          </Link>
+        ))}
+      </JumpLine>
+      <FollowUpToolbar key={JSON.stringify(filters)} filters={filters} forms={agenda.forms} unavailableForm={unavailableForm} filtered={filtered} dates={dates} />
+      {unavailableForm && (
+        <Alert variant="destructive" className="inbox-problem">
+          <AlertDescription>This form is not available in this workspace.</AlertDescription>
+        </Alert>
+      )}
+      {agenda.rows.length > 0 ? (
+        <div className="follow-ups">
+          {Array.from(days, ([day, rows]) => (
+            <Group
+              key={day}
+              title={dateLabel(day)}
+              count={agenda.pages > 1 ? `${rows.length} on this page` : rows.length}
+              action={day < today ? <Badge tone="danger">Overdue</Badge> : day === today ? <Badge tone="accent">Today</Badge> : undefined}
+            >
+              {rows.map(row => {
+                const name = contactName(row.data, row.contactEmail);
+                return (
+                  <Row
+                    key={row.id}
+                    title={name}
+                    href={`/submissions/${row.id}`}
+                    sub={
+                      <>
+                        {row.contactEmail && row.contactEmail !== name && `${row.contactEmail} · `}
+                        <Link href={`/forms/${row.form.id}`}>{row.form.name}</Link>
+                      </>
+                    }
+                  >
+                    <LeadStatus status={row.status} />
+                    <span className="follow-up-assignee" title={row.assignee?.name}>{row.assignee?.name ?? "Unassigned"}</span>
+                    {canWrite && <FollowUpControls id={row.id} name={name} date={day} updatedAt={row.updatedAt.toISOString()} />}
+                  </Row>
+                );
+              })}
+            </Group>
+          ))}
+          <Pager page={agenda.page} pages={agenda.pages} link={page => followUpLink(filters, { page: String(page) })} />
+        </div>
+      ) : filtered ? (
+        <Empty icon={SearchX} title="No matching follow-ups" hint="Look in another period, or clear the filters to see everyone's follow-ups.">
+          <Button asChild variant="outline"><Link href={followUpLink({ ...filters, assignee: "all", form: "" })}>Show all follow-ups</Link></Button>
+        </Empty>
+      ) : (
+        <Empty icon={CalendarDays} title={NOTHING[filters.period]} hint="Open an enquiry to schedule a follow-up.">
+          <Button asChild variant="outline"><Link href="/submissions">Open inbox</Link></Button>
+        </Empty>
+      )}
+    </Page>
+  );
+}
+
+type ToolbarProps = {
+  filters: FollowUpFilters;
+  forms: { id: string; name: string }[];
+  unavailableForm: boolean;
+  filtered: boolean;
+  dates: string;
+};
+
+function FollowUpToolbar({ filters, forms, unavailableForm, filtered, dates }: ToolbarProps) {
+  return (
+    <form className="toolbar follow-up-toolbar" method="get">
       <input name="period" type="hidden" value={filters.period} />
-      <Label className="field"><span>Assigned to</span><NativeSelect aria-label="Assigned to" name="assignee" defaultValue={filters.assignee}><NativeSelectOption value="all">Everyone</NativeSelectOption><NativeSelectOption value="mine">Me</NativeSelectOption><NativeSelectOption value="unassigned">Unassigned</NativeSelectOption></NativeSelect></Label>
-      <Label className="field"><span>Form</span><NativeSelect aria-label="Form" name="form" defaultValue={filters.form}><NativeSelectOption value="">All forms</NativeSelectOption>{unavailableForm && <NativeSelectOption value={filters.form}>Unavailable form</NativeSelectOption>}{agenda.forms.map(form => <NativeSelectOption key={form.id} value={form.id}>{form.name}</NativeSelectOption>)}</NativeSelect></Label>
-      <Button variant="outline" className="button button-secondary" type="submit"><Filter size={16} aria-hidden />Filter</Button>
-      {(filters.assignee !== "all" || filters.form) && <Link className="text-link" href={followUpLink({ ...filters, assignee: "all", form: "" })}>Clear filters</Link>}
+      <Label className="field">
+        <span className="sr-only">Assigned to</span>
+        <NativeSelect aria-label="Assigned to" name="assignee" defaultValue={filters.assignee}>
+          <NativeSelectOption value="all">Everyone</NativeSelectOption>
+          <NativeSelectOption value="mine">Assigned to me</NativeSelectOption>
+          <NativeSelectOption value="unassigned">Unassigned</NativeSelectOption>
+        </NativeSelect>
+      </Label>
+      <Label className="field">
+        <span className="sr-only">Form</span>
+        <NativeSelect aria-label="Form" name="form" defaultValue={filters.form}>
+          <NativeSelectOption value="">All forms</NativeSelectOption>
+          {unavailableForm && <NativeSelectOption value={filters.form}>Unavailable form</NativeSelectOption>}
+          {forms.map(form => <NativeSelectOption key={form.id} value={form.id}>{form.name}</NativeSelectOption>)}
+        </NativeSelect>
+      </Label>
+      <Button variant="outline" type="submit">Filter</Button>
+      {filtered && (
+        <Button asChild variant="ghost">
+          <Link href={followUpLink({ ...filters, assignee: "all", form: "" })}>Clear filters</Link>
+        </Button>
+      )}
+      <small>{dates}</small>
     </form>
-    <p className="follow-up-summary">{periodLabels[filters.period]}<span aria-hidden> / </span>UTC{filters.period === "upcoming" ? <><span aria-hidden> / </span>{dateLabel(new Date(now.getTime() + 86400_000).toISOString().slice(0, 10))} - {dateLabel(new Date(now.getTime() + 7 * 86400_000).toISOString().slice(0, 10))}</> : null}</p>
-    {unavailableForm && <Alert variant="destructive" className="form-error" role="status"><AlertDescription>This form is not available in this workspace.</AlertDescription></Alert>}
-    <FollowUpFeedback>{agenda.rows.length ? <div className="follow-up-groups">{Array.from(days, ([date, rows]) => <section className="follow-up-day" key={date} aria-label={dateLabel(date)}>
-      <header><h2><CalendarDays size={16} aria-hidden /><time dateTime={date}>{dateLabel(date)}</time></h2><span>{rows.length} on this page</span></header>
-      {rows.map(row => <article className="follow-up-row" key={row.id}>
-        <div className="follow-up-contact"><Link href={`/submissions/${row.id}`}><strong>{contactName(row.data, row.contactEmail)}</strong></Link>{row.contactEmail && <span>{row.contactEmail}</span>}<Link className="text-link" href={`/forms/${row.form.id}`}>{row.form.name}</Link></div>
-        <div className="follow-up-meta"><Badge variant="secondary" className="lead-status" data-status={row.status}>{statusLabel(row.status)}</Badge><span>{row.assignee?.name ?? "Unassigned"}</span></div>
-        {canWrite && <FollowUpControls key={row.id} id={row.id} date={date} updatedAt={row.updatedAt.toISOString()} />}
-      </article>)}
-    </section>)}</div> : <EmptyState title={filters.assignee !== "all" || filters.form ? "No matching follow-ups" : filters.period === "overdue" ? "Nothing overdue" : filters.period === "today" ? "No follow-ups today" : "No scheduled follow-ups"} description="Open an enquiry to schedule a follow-up." action={<Button asChild variant="outline"><Link className="button button-secondary" href="/submissions"><Inbox size={16} aria-hidden />Open inbox</Link></Button>} />}</FollowUpFeedback>
-    <nav className="pagination" aria-label="Follow-up pages">{agenda.page > 1 ? <Link className="icon-button" href={followUpLink(filters, { page: String(agenda.page - 1) })} aria-label="Previous page" title="Previous page"><ChevronLeft size={18} aria-hidden /></Link> : <span />}<span>Page {agenda.page} of {agenda.pages}</span>{agenda.page < agenda.pages ? <Link className="icon-button" href={followUpLink(filters, { page: String(agenda.page + 1) })} aria-label="Next page" title="Next page"><ChevronRight size={18} aria-hidden /></Link> : <span />}</nav>
-  </div>;
+  );
 }

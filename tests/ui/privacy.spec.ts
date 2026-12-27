@@ -37,7 +37,7 @@ test.afterAll(async () => {
 test("signup records append-only consent evidence", async ({ page }) => {
   await page.goto("/sign-up");
   await page.getByLabel("Your name", { exact: true }).fill("Sam Signer");
-  await page.getByLabel("Organization", { exact: true }).fill("Signer studio");
+  await page.getByLabel("Workspace name", { exact: true }).fill("Signer studio");
   await page.getByLabel("Email", { exact: true }).fill(signupEmail);
   await page.getByLabel(/^Password/).fill("A-valid-password-2026");
   await page.getByRole("checkbox", { name: /I am at least 18/ }).check();
@@ -94,7 +94,7 @@ test.describe("legacy account consent lifecycle", () => {
     await page.getByRole("button", { name: "Cancel", exact: true }).click();
     await expect(page.getByRole("status")).toHaveCount(0);
     await page.getByRole("button", { name: "Withdraw consent" }).click();
-    await page.getByRole("button", { name: "Continue", exact: true }).click();
+    await page.getByRole("alertdialog").getByRole("button", { name: "Withdraw consent", exact: true }).click();
     await expect(page.getByRole("status")).toContainText("Consent withdrawn", { timeout: 15000 });
     await expect.poll(async () => (await db.user.findUniqueOrThrow({ where: { id: legacyUserId } })).accountConsentAt).toBe(null);
     const account = await db.user.findUniqueOrThrow({ where: { id: legacyUserId } });

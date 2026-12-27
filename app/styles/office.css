@@ -1,3 +1,120 @@
 /* Clients, reply templates, activity and settings. */
 @layer components {
+  /* Settings --------------------------------------------------------------- */
+  .settings .group {
+    scroll-margin-top: calc(var(--bar) + 16px);
+  }
+  /* A name or an address is read in full here, on as many lines as it needs. */
+  .settings .entry > .what {
+    flex-wrap: wrap;
+  }
+  .settings .entry > .what > * {
+    overflow: visible;
+    white-space: normal;
+  }
+  .settings .entry > .what > small {
+    flex: 0 1 auto;
+  }
+  .settings .entry {
+    padding-block: 5px;
+  }
+  .settings .entry > .meta {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+  .settings .pad + .pad {
+    border-top: 1px solid var(--line);
+  }
+  .settings .team-access {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+  .settings .entry:has(+ .team-access:empty) {
+    border-bottom: 0;
+  }
+  .settings :is(.pad, .form) > .btn {
+    justify-self: start;
+  }
+  .settings p a {
+    text-decoration: underline;
+    text-decoration-color: var(--edge);
+    text-underline-offset: 3px;
+  }
+
+  /* One field and its button on a line. */
+  .settings-line {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: end;
+    gap: 8px;
+  }
+  .settings-line > :is(.callout, small) {
+    grid-column: 1 / -1;
+  }
+
+  .plan {
+    display: grid;
+  }
+  .billing-form {
+    display: grid;
+    justify-items: end;
+    gap: 8px;
+  }
+
+  /* The two ways to add somebody, in the side panel. */
+  .add-person > form + form {
+    padding-top: 20px;
+    border-top: 1px solid var(--line);
+  }
+
+  /* Privacy ---------------------------------------------------------------- */
+  .privacy-review .group {
+    border-color: var(--accent);
+  }
+  .settings .privacy-facts {
+    grid-template-columns: 200px minmax(0, 1fr);
+  }
+
+  @media (max-width: 620px) {
+    /* What can be done moves under the name once the two no longer fit side by side. */
+    .settings .entry {
+      flex-wrap: wrap;
+      row-gap: 0;
+    }
+    .settings .entry > .what {
+      flex-basis: 170px;
+    }
+    .settings .entry > .meta {
+      justify-content: flex-start;
+      max-width: 100%;
+    }
+    /* A bordered button must not touch the words above it. */
+    .settings .entry > .meta:has(> .btn:not(.ghost)) {
+      margin-block: 6px 2px;
+    }
+    /* A name beside its button would be cut off, so the button goes below. */
+    .settings-line {
+      grid-template-columns: minmax(0, 1fr);
+      justify-items: start;
+    }
+    .settings-line > .field {
+      justify-self: stretch;
+    }
+    .settings .privacy-facts {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .settings .privacy-facts > dt {
+      min-height: 0;
+      padding-bottom: 0;
+    }
+    .settings .privacy-facts > dd {
+      margin-bottom: 8px;
+    }
+  }
+  @media (max-width: 760px) {
+    .settings .entry > .what > * {
+      display: block;
+    }
+  }
 }

@@ -164,4 +164,105 @@
       line-height: 1.3;
     }
   }
+
+  /* The public demo ---------------------------------------------------------- */
+  .stat-card:is(button) {
+    text-align: left;
+    cursor: pointer;
+  }
+  .demo-workspace {
+    padding: 2px 8px 12px;
+    font-weight: 560;
+  }
+  .demo-workspace small {
+    display: block;
+    font-weight: 440;
+  }
+  .demo-count {
+    margin-left: auto;
+    color: var(--faint);
+    font-size: var(--small);
+  }
+  .rail .demo-start {
+    justify-content: center;
+    margin-bottom: 4px;
+    color: #fff;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .rail .demo-start:hover {
+      background: var(--accent-deep);
+    }
+  }
+  .demo-notice {
+    background: var(--accent-soft);
+    color: var(--accent-deep);
+  }
+  .demo-notice a {
+    display: none;
+  }
+  .demo-tools > input {
+    flex: 0 1 260px;
+  }
+  .demo-tools > select {
+    width: auto;
+  }
+  .demo-tools > .btn {
+    margin-left: auto;
+  }
+  .entry[data-unread] > .what > button {
+    font-weight: 620;
+  }
+  .demo-form {
+    width: 140px;
+  }
+  .demo-owner {
+    width: 84px;
+  }
+  .entry > .meta .stage {
+    width: 92px;
+  }
+  /* The circle stands beside its word at the end of the line. */
+  .demo-inbox .entry > .mark {
+    display: none;
+  }
+  .demo-date {
+    width: 150px;
+  }
+  .demo-says {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    margin-bottom: 4px;
+    color: var(--soft);
+    font-size: var(--small);
+    line-height: 1.45;
+  }
+  .card .open {
+    text-align: left;
+    cursor: pointer;
+  }
+  .demo-message {
+    display: grid;
+    gap: 10px;
+  }
+  .demo-message p {
+    font-size: 15px;
+    line-height: 1.6;
+  }
+  @media (max-width: 760px) {
+    .demo-notice a {
+      display: inline;
+    }
+    .demo-form,
+    .demo-owner {
+      display: none;
+    }
+    .entry > .meta .stage {
+      width: auto;
+    }
+    .demo-tools > input {
+      flex-basis: 100%;
+    }
+  }
 }

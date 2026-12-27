@@ -49,7 +49,7 @@ export async function POST(request: Request) {
     } catch (error) {
       if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
         const existingOrganization = await db.$queryRaw<{ id: string }[]>`SELECT id FROM "Organization" WHERE lower(btrim(name)) = lower(${parsed.data.organization}) LIMIT 1`;
-        throw new RequestError(existingOrganization.length ? "An organization with that name already exists." : "An account with this email already exists.", 409);
+        throw new RequestError(existingOrganization.length ? "A workspace with that name already exists." : "An account with this email already exists.", 409);
       }
       throw error;
     }

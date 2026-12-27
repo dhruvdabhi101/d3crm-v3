@@ -1,4 +1,7 @@
 import Link from "next/link";
+import { Contents } from "../_parts/contents";
+import { Crumbs } from "../_parts/crumbs";
+import { SiteTable } from "../_parts/table";
 import { blogPosts } from "@/lib/site/blog";
 import { breadcrumb, jsonLd, publicMetadata, siteUrl } from "@/lib/site/seo";
 
@@ -6,6 +9,14 @@ const title = "d3CRM vs Formspree and other contact form backends";
 const description = "Compare d3CRM with Formspree, Forminit (formerly Getform), Basin, Web3Forms, hosted form builders, and full CRMs for following up on website enquiries.";
 
 export const metadata = publicMetadata(title, description, "/compare");
+
+const columns = [
+  { name: "Capability" },
+  { name: "d3CRM" },
+  { name: "Form backends", detail: "Formspree, Forminit (formerly Getform), Basin, Web3Forms" },
+  { name: "Hosted builders", detail: "Typeform, Tally, Google Forms" },
+  { name: "Full CRMs", detail: "HubSpot, Pipedrive" },
+];
 
 const rows = [
   ["Receive submissions from your own website", "Yes", "Yes", "Embed or link to a hosted form", "Yes, usually with their own form or tracking script"],
@@ -31,15 +42,56 @@ const sections = [
 
 export default function ComparePage() {
   const schema = { "@context": "https://schema.org", "@type": "Article", headline: title, description, url: new URL("/compare", siteUrl).href, author: { "@type": "Organization", name: "d3CRM", url: siteUrl.href }, publisher: { "@id": `${siteUrl.href}#organization` }, about: { "@id": `${siteUrl.href}#software` }, inLanguage: "en" };
-  const articles = (
-    <section className="resource-section" id="product-comparisons">
-      <h2>Compare individual products</h2>
-      <ul>
-        {blogPosts.map(post => (
-          <li key={post.slug}><Link href={`/blog/${post.slug}`}>{post.title}</Link></li>
+  const contents = [
+    { id: "at-a-glance", title: "At a glance" },
+    ...sections,
+    { id: "product-comparisons", title: "Compare individual products" },
+  ];
+  return (
+    <article>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(schema) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(breadcrumb([{ name: "Home", path: "/" }, { name: "Compare", path: "/compare" }])) }} />
+      <Crumbs trail={[{ href: "/", label: "Home" }]} current="Compare" />
+      <header className="site-title">
+        <h1>Compare d3CRM and form tools</h1>
+        <p>Compare form collection, enquiry follow-up, and full CRM tools.</p>
+      </header>
+      <Contents items={contents} across />
+      <section className="site-glance" id="at-a-glance">
+        <h2>At a glance</h2>
+        <SiteTable label="Comparison table" columns={columns} rows={rows} />
+        <p className="site-note">Competitor features and plans change. Check each vendor&apos;s current documentation for plan limits and integrations.</p>
+      </section>
+      <div className="site-rows">
+        {sections.map((section) => (
+          <section id={section.id} key={section.id}>
+            <h2>{section.title}</h2>
+            <div>
+              <p>{section.body}</p>
+            </div>
+          </section>
         ))}
-      </ul>
-    </section>
+        <section id="product-comparisons">
+          <h2>Compare individual products</h2>
+          <div>
+            <ul className="site-links">
+              {blogPosts.map((post) => (
+                <li key={post.slug}>
+                  <Link href={`/blog/${post.slug}`}>{post.title}</Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+        <aside>
+          <h2>Try it with your own form</h2>
+          <div>
+            <p>
+              <Link href="/demo">Explore the fictional demo workspace</Link> without an account, or read <Link href="/guides/connect-website-forms">how to connect an existing website form</Link>. Moving from a form backend usually means swapping the form&apos;s submit handler for the generated d3CRM snippet.
+            </p>
+          </div>
+        </aside>
+      </div>
+    </article>
   );
-  return <article><script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(schema) }} /><script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(breadcrumb([{ name: "Home", path: "/" }, { name: "Compare", path: "/compare" }])) }} /><nav className="breadcrumbs" aria-label="Breadcrumb"><Link href="/">Home</Link><span aria-hidden="true">/</span><span aria-current="page">Compare</span></nav><h1>Compare d3CRM and form tools</h1><p className="resource-intro">Compare form collection, enquiry follow-up, and full CRM tools.</p><nav className="guide-contents" aria-label="On this page"><strong>On this page</strong><ol><li><a href="#at-a-glance">At a glance</a></li>{sections.map(section => <li key={section.id}><a href={`#${section.id}`}>{section.title}</a></li>)}<li><a href="#product-comparisons">Compare individual products</a></li></ol></nav><section className="resource-section compare-section" id="at-a-glance"><h2>At a glance</h2><div className="compare-table-wrap" tabIndex={0} role="region" aria-label="Comparison table"><table className="compare-table"><thead><tr><th scope="col">Capability</th><th scope="col">d3CRM</th><th scope="col">Form backends<br /><small>Formspree, Forminit (formerly Getform), Basin, Web3Forms</small></th><th scope="col">Hosted builders<br /><small>Typeform, Tally, Google Forms</small></th><th scope="col">Full CRMs<br /><small>HubSpot, Pipedrive</small></th></tr></thead><tbody>{rows.map(([capability, ...cells]) => <tr key={capability}><th scope="row">{capability}</th>{cells.map((cell, index) => <td key={index}>{cell}</td>)}</tr>)}</tbody></table></div><p className="compare-note">Competitor features and plans change. Check each vendor&apos;s current documentation for plan limits and integrations.</p></section>{sections.map(section => <section className="resource-section" id={section.id} key={section.id}><h2>{section.title}</h2><p>{section.body}</p></section>)}{articles}<aside className="resource-section"><h2>Try it with your own form</h2><p><Link href="/demo">Explore the fictional demo workspace</Link> without an account, or read <Link href="/guides/connect-website-forms">how to connect an existing website form</Link>. Moving from a form backend usually means swapping the form&apos;s submit handler for the generated d3CRM snippet.</p></aside></article>;
 }

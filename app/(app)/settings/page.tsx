@@ -1,111 +1,216 @@
-
-import { Tooltip, TooltipTrigger, TooltipContent } from "@/components/ui/tooltip";
-
-import { Card } from "@/components/ui/card";
-import { Alert, AlertDescription } from "@/components/ui/alert";
-
-import { Button } from "@/components/ui/button";
 import { Role } from "@prisma/client";
-import { PageHeader } from "@/components/page-header";
-import { AddMemberForm, InviteMemberForm, RemoveMemberForm, OrganizationNameForm, TransferOwnershipForm } from "@/components/organization-settings-forms";
-import { db } from "@/lib/db";
-import { getCurrentContext } from "@/lib/permissions";
-import { AccountForm } from "@/components/account-form";
-import { GoogleSignInButton } from "@/components/google-sign-in-button";
-import { googleSignInEnabled } from "@/lib/auth";
-import { cancelInvitation } from "@/lib/actions/organization";
-import { Mail, X } from "lucide-react";
 import Link from "next/link";
+import { AccountForm } from "@/components/account-form";
 import { BillingControls } from "@/components/billing-controls";
+import { GoogleSignInButton } from "@/components/google-sign-in-button";
+import { AddPersonSheet, ChangeRoleSheet, OrganizationNameForm, RemoveMemberForm, TransferOwnershipForm } from "@/components/organization-settings-forms";
+import { Group, Page, Row } from "@/components/page";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { cancelInvitation } from "@/lib/actions/organization";
+import { googleSignInEnabled } from "@/lib/auth";
 import { billingConfigured, dodoConfigured, planLimits, usageSummary } from "@/lib/billing";
+import { db } from "@/lib/db";
 import { dodoTerminal } from "@/lib/dodo-billing";
+import { getCurrentContext } from "@/lib/permissions";
 
-export default async function SettingsPage({ searchParams }: { searchParams: Promise<{ google?: string }> }) {
-  const { organization, membership, user } = await getCurrentContext();
-  const googleAccount = await db.user.findUnique({
-    where: { id: user.id },
-    select: { googleSubject: true, googleConsentAt: true },
-  });
-  const { google } = await searchParams;
-  const members = await db.organizationMember.findMany({ where: { organizationId: organization.id }, include: { user: { select: { name: true, email: true } } }, orderBy: { createdAt: "asc" } });
+export const metadata = { title: "Settings" };
+
+const roleName = (role: Role) => role.charAt(0) + role.slice(1).toLowerCase();
+const counted = (count: number, word: string) => `${count.toLocaleString("en")} ${word}${count === 1 ? "" : "s"}`;
+
+/** What to say when the payment pages send somebody back here. */
+function checkoutNote(billing: string | undefined, plan: "FREE" | "PRO") {
+  if (billing === "cancelled") return "Checkout was cancelled. Your plan has not changed.";
+  if ((billing === "success" || billing === "confirming") && plan === "FREE") return "Your plan updates when your payment is confirmed.";
+}
+
+export default async function SettingsPage({ searchParams }: { searchParams: Promise<{ google?: string; billing?: string }> }) {
+  const { organization, membership, session, user } = await getCurrentContext();
+  const { google, billing } = await searchParams;
   const canAdmin = membership.role === Role.OWNER || membership.role === Role.ADMIN;
   const isOwner = membership.role === Role.OWNER;
-  const invitations = isOwner ? await db.invitation.findMany({ where: { organizationId: organization.id, expiresAt: { gt: new Date() } }, orderBy: { expiresAt: "asc" } }) : [];
-  const formUsage = await db.form.count({ where: { organizationId: organization.id, status: { not: "ARCHIVED" } } });
+  const [googleAccount, members, invitations, formUsage, templateCount, appCount] = await Promise.all([
+    db.user.findUnique({ where: { id: user.id }, select: { googleSubject: true, googleConsentAt: true } }),
+    db.organizationMember.findMany({ where: { organizationId: organization.id }, include: { user: { select: { name: true, email: true } } }, orderBy: { createdAt: "asc" } }),
+    isOwner ? db.invitation.findMany({ where: { organizationId: organization.id, expiresAt: { gt: new Date() } }, orderBy: { expiresAt: "asc" } }) : [],
+    db.form.count({ where: { organizationId: organization.id, status: { not: "ARCHIVED" } } }),
+    db.replyTemplate.count({ where: { organizationId: organization.id } }),
+    db.mcpConnection.count({ where: { membershipId: membership.id, sessionVersion: session.user.sessionVersion, expiresAt: { gt: new Date() } } }),
+  ]);
+  const others = members.filter(member => member.id !== membership.id).map(member => ({ id: member.id, name: member.user.name, email: member.user.email }));
+
   const usage = usageSummary(organization);
   const limits = planLimits(organization.plan, organization.id);
-  return <div className="page page-narrow"><PageHeader title="Settings" action={<Button asChild variant="outline"><Link className="button button-secondary" href="/templates"><Mail size={16} />Reply templates</Link></Button>} />
-    <Card className="panel form-section"><div className="section-heading"><div><h2>Organization</h2></div></div><OrganizationNameForm name={organization.name} canAdmin={canAdmin} /></Card>
-    <Card className="panel form-section"><div className="section-heading"><div><h2>Members</h2><p>Viewers can read and export only.</p></div></div><div className="member-list">{members.map((item) => <div className="member-row" key={item.id}><span className="avatar">{item.user.name.slice(0, 1).toUpperCase()}</span><span><strong>{item.user.name}</strong><small>{item.user.email}</small></span><em>{item.role.toLowerCase()}</em></div>)}</div>{isOwner && <><InviteMemberForm />{invitations.length > 0 && <div className="pending-invitations">{invitations.map(invitation => <div key={invitation.id}><span>{invitation.email}<small>{invitation.role.toLowerCase()} · Pending</small></span><form action={cancelInvitation}><input type="hidden" name="id" value={invitation.id} /><Tooltip><TooltipTrigger asChild><Button variant="ghost" size="icon" className="icon-button" aria-label={`Cancel invitation for ${invitation.email}`}><X size={16} /></Button></TooltipTrigger><TooltipContent>{"Cancel invitation"}</TooltipContent></Tooltip></form></div>)}</div>}<AddMemberForm /><RemoveMemberForm members={members.filter(item => item.id !== membership.id).map(item => ({ id: item.id, name: item.user.name }))} /><TransferOwnershipForm members={members.filter((item) => item.id !== membership.id).map((item) => ({ id: item.id, name: item.user.name, email: item.user.email }))} /></>}</Card>
-    <Card className="panel form-section">
-      <div className="section-heading">
-        <div>
-          <h2>Account</h2>
-          <p>{user.email}</p>
-        </div>
+  const free = organization.plan === "FREE";
+  const canBuy = billingConfigured(organization.id);
+  const awaitingPayment = dodoConfigured(organization.id) && organization.dodoCheckoutId && !organization.dodoSubscriptionId;
+  const returned = checkoutNote(billing, organization.plan);
+
+  const googleFailed = googleSignInEnabled && google === "connection-failed";
+  const googleWithdrawn = google === "withdrawn" && !googleAccount?.googleConsentAt;
+  const canConnect = googleSignInEnabled && Boolean(user.emailVerifiedAt) && !googleAccount?.googleSubject;
+  const showGoogle = googleFailed || googleWithdrawn || canConnect || Boolean(googleAccount?.googleSubject || googleAccount?.googleConsentAt);
+
+  return (
+    <Page title="Settings" layout="narrow">
+      {/* Keyed so that switching workspace starts every field afresh. */}
+      <div className="settings" key={organization.id}>
+        <Group title="Workspace">
+          {canAdmin ? (
+            <div className="pad">
+              <OrganizationNameForm name={organization.name} />
+            </div>
+          ) : (
+            <Row title={organization.name} sub="Only an owner or admin can change the name." />
+          )}
+        </Group>
+
+        <Group
+          title="Team"
+          count={members.length}
+          action={isOwner && <AddPersonSheet />}
+          hint={members.length === 1 && isOwner ? "Only you so far. Add a person to share the work. Viewers can read and export only." : "Viewers can read and export only."}
+        >
+          {members.map(member => (
+            <Row key={member.id} title={member.user.name} sub={member.user.email}>
+              <span>
+                {roleName(member.role)}
+                {member.id === membership.id && " (you)"}
+              </span>
+              {isOwner && member.id !== membership.id && (
+                <ChangeRoleSheet name={member.user.name} email={member.user.email} role={member.role} />
+              )}
+            </Row>
+          ))}
+          {invitations.map(invitation => (
+            <Row key={invitation.id} title={invitation.email} sub={`Invited as ${invitation.role.toLowerCase()}`}>
+              <Badge tone="warn">Pending</Badge>
+              <form action={cancelInvitation} className="form">
+                <input type="hidden" name="id" value={invitation.id} />
+                <Button variant="ghost" aria-label={`Cancel invitation for ${invitation.email}`}>Cancel invitation</Button>
+              </form>
+            </Row>
+          ))}
+          {/* Always here, and empty for everybody but an owner with a team: the form that hands
+              ownership over must still exist to say that it worked. */}
+          <div className={isOwner && others.length ? "pad team-access" : "team-access"}>
+            <RemoveMemberForm members={isOwner ? others : []} />
+            <TransferOwnershipForm members={isOwner ? others : []} />
+          </div>
+        </Group>
+
+        <Group title="Subscription" id="subscription">
+          <div className="pad">
+            {returned && (
+              <Alert role="status">
+                <AlertDescription>{returned}</AlertDescription>
+              </Alert>
+            )}
+            <div className="spread">
+              <div className="plan">
+                <strong>{free ? "Free" : "Pro"} plan</strong>
+                <small>
+                  Forms: {formUsage}{Number.isFinite(limits.forms) && ` of ${limits.forms}`} · Enquiries this month (UTC): {usage.count.toLocaleString("en")}
+                </small>
+              </div>
+              {canBuy && isOwner && (
+                <BillingControls
+                  workspaceId={organization.id}
+                  portal={Boolean(organization.stripeSubscriptionId || (organization.dodoSubscriptionId && !dodoTerminal(organization.subscriptionStatus)))}
+                />
+              )}
+            </div>
+            <p className="note">
+              {free ? "Free includes one form with unlimited entries." : "Your forms can receive unlimited entries."}
+              {free && canBuy && " Upgrade to a monthly subscription to add more forms."}
+              {free && canBuy && !isOwner && " Only the owner can upgrade."}
+            </p>
+            {awaitingPayment && !returned && <p className="note">After checkout, your plan updates when your payment is confirmed.</p>}
+          </div>
+        </Group>
+
+        <Group title="Your account">
+          <Row title={user.name} sub={user.email}>
+            <Badge tone={user.emailVerifiedAt ? "good" : "warn"}>{user.emailVerifiedAt ? "Email verified" : "Email not verified"}</Badge>
+          </Row>
+          {!user.emailVerifiedAt && (
+            <div className="pad">
+              <AccountForm action="verification-request" />
+            </div>
+          )}
+          {showGoogle && (
+            <div className="pad">
+              {googleFailed && (
+                <Alert variant="destructive">
+                  <AlertDescription>Could not connect Google. Verify your d3CRM email and choose a Google account with the same address.</AlertDescription>
+                </Alert>
+              )}
+              {googleWithdrawn && (
+                <Alert tone="good" role="status">
+                  <AlertDescription>
+                    Google sign-in consent withdrawn. Sign in with your password or <Link className="link" href="/forgot-password">set one by email</Link>.
+                  </AlertDescription>
+                </Alert>
+              )}
+              {googleAccount?.googleSubject && <p>Google sign-in is connected.</p>}
+              {canConnect && (
+                <>
+                  <p>Google shares your email, its verification status, and a Google account ID. We use them to match your account and store the ID for future sign-ins. You can withdraw here and keep signing in with your password.</p>
+                  <p><Link href="/account-data-notice#google-sign-in">Google sign-in and your data</Link></p>
+                  {user.accountConsentAt
+                    ? <GoogleSignInButton action="connect" />
+                    : <p><Link href="/settings/privacy">Review your account consent</Link> before connecting Google.</p>}
+                </>
+              )}
+              {googleAccount?.googleConsentAt && (
+                <>
+                  <p>After disconnecting Google, you can sign in with your password or <Link href="/forgot-password">set one by email</Link>.</p>
+                  <GoogleSignInButton action="disconnect" />
+                </>
+              )}
+            </div>
+          )}
+        </Group>
+
+        <Group title="Reply templates">
+          <Row
+            title={templateCount ? `${counted(templateCount, "template")} saved` : "No templates yet"}
+            sub={templateCount
+              ? "Pick one when you answer an enquiry."
+              : canAdmin ? "Save a reply you write often, then pick it when you answer an enquiry." : "An owner or admin can add the replies your team writes often."}
+          >
+            <Button asChild variant="outline">
+              <Link href="/templates">Reply templates</Link>
+            </Button>
+          </Row>
+        </Group>
+
+        <Group title="AI connections">
+          <Row
+            title={appCount ? `${counted(appCount, "app")} connected` : "No AI apps connected"}
+            sub="Connect an AI app to view or manage forms in this workspace."
+          >
+            <Button asChild variant="outline">
+              <Link href="/settings/mcp">Manage AI connections</Link>
+            </Button>
+          </Row>
+        </Group>
+
+        <Group title="Privacy and legal">
+          <Row title="Your consent and data" sub="Review your consent, withdraw it, download your account data, or file a privacy request.">
+            <Button asChild variant="outline">
+              <Link href="/settings/privacy">Privacy settings</Link>
+            </Button>
+          </Row>
+          <div className="pad">
+            <p className="note">
+              Read the <Link href="/privacy">Privacy Policy</Link>, <Link href="/terms">Terms of Service</Link>, and <Link href="/data-processing">Data Processing Agreement</Link>.
+            </p>
+          </div>
+        </Group>
       </div>
-      <div className="connection-form">
-        {user.emailVerifiedAt
-          ? <Alert className="form-success"><AlertDescription>Email verified</AlertDescription></Alert>
-          : <AccountForm action="verification-request" />}
-        {googleSignInEnabled && google === "connection-failed" && (
-          <Alert variant="destructive" role="alert">
-            <AlertDescription>Could not connect Google. Verify your d3CRM email and choose a Google account with the same address.</AlertDescription>
-          </Alert>
-        )}
-        {google === "withdrawn" && !googleAccount?.googleConsentAt && (
-          <Alert className="form-success" role="status">
-            <AlertDescription>Google sign-in consent withdrawn. Sign in with your password or <Link href="/forgot-password">set one by email</Link>.</AlertDescription>
-          </Alert>
-        )}
-        {googleAccount?.googleSubject && <p>Google sign-in is connected.</p>}
-        {googleSignInEnabled && user.emailVerifiedAt && !googleAccount?.googleSubject && (
-          <>
-            <p>Google shares your email, its verification status, and a Google account ID. We use them to match your account and store the ID for future sign-ins. You can withdraw here and keep signing in with your password.</p>
-            <Link className="text-link" href="/account-data-notice#google-sign-in">Google sign-in and your data</Link>
-            {user.accountConsentAt
-              ? <GoogleSignInButton action="connect" />
-              : <p><Link className="text-link" href="/settings/privacy">Review your account consent</Link> before connecting Google.</p>}
-          </>
-        )}
-        {googleAccount?.googleConsentAt && (
-          <>
-            <p>After disconnecting Google, you can sign in with your password or <Link className="text-link" href="/forgot-password">set one by email</Link>.</p>
-            <GoogleSignInButton action="disconnect" />
-          </>
-        )}
-      </div>
-    </Card>
-    <Card className="panel form-section">
-      <div className="section-heading">
-        <div>
-          <h2>AI connections</h2>
-          <p>Connect an AI app to view or manage forms in this workspace.</p>
-        </div>
-      </div>
-      <div className="connection-form">
-        <Link className="text-link" href="/settings/mcp">Manage AI connections</Link>
-      </div>
-    </Card>
-    <Card id="subscription" className="panel form-section">
-      <div className="section-heading">
-        <div>
-          <h2>Subscription</h2>
-          <p>{organization.plan === "PRO" ? "Pro" : "Free"} plan</p>
-        </div>
-      </div>
-      <div className="connection-form">
-        <p>{formUsage}{Number.isFinite(limits.forms) ? ` / ${limits.forms}` : ""} forms · {usage.count} enquiries this month (UTC)</p>
-        <p>{organization.plan === "FREE" ? "Free includes one form with unlimited entries." : "Your forms can receive unlimited entries."} {organization.plan === "FREE" && billingConfigured(organization.id) && "Upgrade to a monthly subscription to add more forms."}</p>
-        {dodoConfigured(organization.id) && organization.dodoCheckoutId && !organization.dodoSubscriptionId && <p>After checkout, your plan updates when your payment is confirmed.</p>}
-        {billingConfigured(organization.id) && isOwner && (
-          <BillingControls
-            workspaceId={organization.id}
-            portal={Boolean(organization.stripeSubscriptionId || (organization.dodoSubscriptionId && !dodoTerminal(organization.subscriptionStatus)))}
-          />
-        )}
-      </div>
-    </Card>
-    <Card className="panel form-section"><div className="section-heading"><div><h2>Privacy and legal</h2><p>Review your consent, withdraw it, download your account data, or file a privacy request in <Link href="/settings/privacy">Privacy settings</Link>. Read the <Link href="/privacy">Privacy Policy</Link>, <Link href="/terms">Terms of Service</Link>, and <Link href="/data-processing">Data Processing Agreement</Link>.</p></div></div></Card>
-  </div>;
+    </Page>
+  );
 }

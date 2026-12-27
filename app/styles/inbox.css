@@ -1,3 +1,758 @@
 /* The inbox, one enquiry, the pipeline and the follow-ups. */
 @layer components {
+  /* Views ------------------------------------------------------------------- */
+  .inbox-views {
+    display: flex;
+    align-items: flex-start;
+    border-bottom: 1px solid var(--line);
+  }
+  .inbox-views > .jump {
+    position: relative;
+    flex: 1;
+    border-bottom: 0;
+  }
+  .inbox-views > .btn {
+    flex: none;
+    min-height: max(28px, var(--control) - 8px);
+    margin: 8px calc(var(--gutter) - 12px) 8px 0;
+  }
+  .jump-line {
+    position: relative;
+  }
+  .inbox-quick-views,
+  .saved-views {
+    display: flex;
+    flex: none;
+    gap: 4px;
+  }
+  .saved-views {
+    padding-left: 8px;
+    border-left: 1px solid var(--line);
+  }
+  .saved-view {
+    display: flex;
+    flex: none;
+    max-width: 240px;
+  }
+  .saved-view > a {
+    flex: 0 1 auto;
+    padding-right: 26px;
+  }
+  .saved-view > a > span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .saved-view > button {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 24px;
+    margin-left: -24px;
+    border-radius: var(--radius);
+    color: var(--faint);
+    cursor: pointer;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .saved-view > button:hover {
+      color: var(--ink);
+    }
+  }
+  /* A mouse cannot push a line sideways, so there it breaks instead. */
+  @media (min-width: 761px) {
+    .inbox-views .jump,
+    .inbox-quick-views,
+    .saved-views {
+      flex-wrap: wrap;
+    }
+    .inbox-quick-views,
+    .saved-views {
+      flex: 0 1 auto;
+    }
+  }
+  .callout.inbox-problem {
+    margin: 12px var(--gutter);
+  }
+
+  /* Search and filters ------------------------------------------------------ */
+  .inbox-search {
+    flex: 1 1 220px;
+    max-width: 360px;
+  }
+  .inbox-filters {
+    display: flex;
+    flex: 1 1 480px;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+  .inbox-filters .field,
+  .follow-up-toolbar .field {
+    flex: 1 1 120px;
+    max-width: 180px;
+  }
+  .inbox-filters > .btn.ghost {
+    margin-left: auto;
+    margin-right: -12px;
+  }
+  .inbox-filter-toggle,
+  .btn.inbox-near {
+    display: none;
+  }
+  .inbox-filter-toggle > summary::before {
+    display: none;
+  }
+  .inbox-filter-toggle .count {
+    color: var(--faint);
+  }
+  .chips a.tag {
+    max-width: 100%;
+  }
+  .chips a.tag > span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* The list ---------------------------------------------------------------- */
+  .inbox-list {
+    container-type: inline-size;
+  }
+  .inbox-list-head,
+  .inbox-list-row {
+    position: relative;
+    display: flex;
+    align-items: center;
+    border-bottom: 1px solid var(--line);
+  }
+  .inbox-list-head {
+    background: var(--side);
+    color: var(--soft);
+    font-size: var(--small);
+    font-weight: 500;
+  }
+  .inbox-line {
+    display: grid;
+    flex: 1;
+    grid-template-columns: 16px minmax(0, 1fr) 150px 130px 116px 92px;
+    align-items: center;
+    gap: 0 14px;
+    min-height: var(--line-row);
+    padding: 4px var(--gutter);
+  }
+  .inbox-list-head .inbox-line {
+    min-height: 32px;
+  }
+  [data-ticks] .inbox-line {
+    padding-left: 12px;
+  }
+  .inbox-line > * {
+    overflow: hidden;
+    color: var(--soft);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .inbox-line .danger {
+    color: var(--red);
+  }
+  .inbox-line .inbox-status {
+    display: grid;
+    overflow: visible;
+  }
+  .inbox-line .inbox-what {
+    display: flex;
+    grid-column: 2;
+    align-items: baseline;
+    gap: 0 10px;
+  }
+  .inbox-list-head .inbox-what {
+    grid-column: 1 / 3;
+  }
+  .inbox-what > strong {
+    flex: 0 1 auto;
+    max-width: 60%;
+    overflow: hidden;
+    color: var(--ink);
+    font-weight: 440;
+    text-overflow: ellipsis;
+  }
+  [data-unread] .inbox-what > strong {
+    font-weight: 640;
+  }
+  .inbox-what > .unread,
+  .pipeline-lead .unread {
+    flex: none;
+    align-self: center;
+  }
+  .inbox-words {
+    flex: 1 1 0;
+    overflow: hidden;
+    font-size: var(--small);
+    text-overflow: ellipsis;
+  }
+  [data-none] {
+    color: var(--faint);
+  }
+  .inbox-line .inbox-received {
+    text-align: right;
+  }
+  /* Names the second date where no column heading does. */
+  .inbox-due > svg {
+    display: none;
+  }
+  .inbox-list [data-slot="checkbox"] {
+    position: relative;
+    margin-left: var(--gutter);
+  }
+  /* The box is small, the place to hit it is not. */
+  .inbox-list [data-slot="checkbox"]::before {
+    content: "";
+    position: absolute;
+    inset: -13px -12px -13px calc(var(--gutter) * -1);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .inbox-list-row:hover {
+      background: var(--hover);
+    }
+  }
+  .inbox-list-row:active {
+    background: var(--press);
+  }
+  .inbox-list-row[data-ticked] {
+    background: var(--accent-soft);
+  }
+  .inbox-line:focus-visible {
+    outline-offset: -2px;
+  }
+  @container (max-width: 900px) {
+    .inbox-line {
+      grid-template-columns: 16px minmax(0, 1fr) 116px 116px 72px;
+    }
+    .inbox-line > .inbox-form {
+      display: none;
+    }
+  }
+  /* Two lines: who and when, then what and when to go back. */
+  @container (max-width: 680px) {
+    .inbox-list-row .inbox-line {
+      grid-template-columns: 16px minmax(0, 1fr) auto;
+      grid-template-rows: auto auto;
+      align-items: start;
+      gap: 1px 12px;
+      padding-block: 8px;
+    }
+    .inbox-list-row .inbox-status {
+      grid-row: 1;
+      margin-top: 4px;
+    }
+    .inbox-list-row .inbox-what {
+      display: block;
+      grid-row: 1 / 3;
+    }
+    .inbox-list-row .inbox-what > strong {
+      display: inline-block;
+      max-width: calc(100% - 20px);
+      vertical-align: bottom;
+    }
+    .inbox-list-row .inbox-what > .unread {
+      margin-left: 8px;
+      vertical-align: 2px;
+    }
+    .inbox-list-row .inbox-words {
+      display: block;
+      min-height: 1.5em;
+    }
+    .inbox-list-row .inbox-received {
+      grid-row: 1;
+      grid-column: 3;
+      font-size: var(--small);
+      line-height: calc(1.5 * var(--text));
+    }
+    .inbox-list-row .inbox-due {
+      grid-row: 2;
+      grid-column: 3;
+      font-size: var(--small);
+      text-align: right;
+    }
+    .inbox-due > svg {
+      display: inline-block;
+      margin: 0 5px 2px 0;
+    }
+    .inbox-list-head .inbox-line {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .inbox-list-head .inbox-line > .inbox-what {
+      grid-column: 1;
+    }
+    .inbox-line > .inbox-assignee,
+    .inbox-list-head .inbox-line > :not(.inbox-what) {
+      display: none;
+    }
+  }
+  .bulk > fieldset {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+  .bulk-count {
+    margin-right: 4px;
+    font-weight: 500;
+  }
+  .bulk > small {
+    flex-basis: 100%;
+  }
+  .bulk > .inbox-problem {
+    flex-basis: 100%;
+    margin: 0;
+  }
+
+  /* The pipeline ------------------------------------------------------------ */
+  .content:has(> .inbox-board, > .lead) {
+    padding-bottom: 0;
+  }
+  .inbox-board {
+    /* Holds the hidden words for screen readers, which would widen the page otherwise. */
+    position: relative;
+    min-height: calc(100dvh - var(--bar) - 96px);
+  }
+  .inbox-board > section {
+    min-height: 100%;
+    transition: background var(--quick);
+  }
+  .inbox-board > [data-over] {
+    background: var(--accent-soft);
+  }
+  .inbox-board[aria-busy="true"] .pipeline-lead {
+    opacity: 0.6;
+  }
+  .pipeline-lead[draggable="true"] {
+    cursor: grab;
+  }
+  .pipeline-lead[data-dragged] {
+    opacity: 0.4;
+  }
+  .board .pipeline-lead > a {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+  .board .pipeline-lead[data-unread] > a {
+    font-weight: 640;
+  }
+  .pipeline-lead .unread {
+    margin-left: 8px;
+    vertical-align: 2px;
+  }
+  .pipeline-lead > p {
+    display: -webkit-box;
+    overflow: hidden;
+    color: var(--soft);
+    font-size: var(--small);
+    white-space: normal;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+  .pipeline-lead > small {
+    overflow: hidden;
+    color: var(--faint);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .pipeline-lead > .pipeline-dates {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0 8px;
+  }
+  .pipeline-move {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 4px;
+  }
+  .pipeline-move > select {
+    flex: 1;
+    width: auto;
+  }
+  /* Twenty-five boxed selects in a column would be louder than the enquiries. */
+  @media (hover: hover) and (pointer: fine) {
+    .pipeline-move > select:not(:hover, :focus) {
+      border-color: transparent;
+    }
+    .pipeline-move > select {
+      margin-inline: -10px;
+    }
+  }
+  .pipeline-move > .inbox-problem {
+    flex-basis: 100%;
+    margin: 0;
+  }
+  .board-more {
+    padding: 6px;
+  }
+
+  /* One enquiry ------------------------------------------------------------- */
+  .lead-next {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 10px var(--gutter);
+    border-bottom: 1px solid var(--line);
+    background: var(--side);
+  }
+  .lead-next > svg {
+    margin-top: 2px;
+    color: var(--accent);
+  }
+  .lead-next > div {
+    display: flex;
+    flex: 1;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 2px 10px;
+  }
+  .lead-next h2 {
+    font-weight: 600;
+  }
+  .lead-next p {
+    max-width: none;
+    color: var(--soft);
+  }
+  .lead-next .lead-last-note {
+    flex-basis: 100%;
+    white-space: normal;
+  }
+  .lead-next[data-kind="overdue"] :is(h2, svg) {
+    color: var(--red);
+  }
+  .lead-next > .link {
+    display: none;
+    flex: none;
+  }
+  .lead-side {
+    --label: 88px;
+  }
+  .lead-main,
+  .lead-side,
+  .lead-log {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    gap: 20px;
+  }
+  .record.lead {
+    grid-template-rows: auto 1fr;
+    min-height: calc(100dvh - var(--bar) - 41px);
+  }
+  .lead > .lead-main {
+    padding: 24px var(--gutter) 28px;
+  }
+  .lead > .lead-side {
+    grid-column: 2;
+    grid-row: 1 / 3;
+    gap: 24px;
+    padding: 20px;
+    border-left: 1px solid var(--line);
+  }
+  .lead > .lead-log {
+    grid-column: 1;
+    gap: 16px;
+    padding: 20px var(--gutter) 72px;
+    border-top: 1px solid var(--line);
+    border-left: 0;
+  }
+  .lead-ask {
+    display: grid;
+    gap: 14px;
+    max-width: 680px;
+  }
+  .lead h2 {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 8px;
+    font-weight: 560;
+  }
+  .lead h2 > .count {
+    color: var(--faint);
+    font-size: var(--small);
+    font-weight: 440;
+  }
+  .lead-ask > h2,
+  .lead-ask h3 {
+    color: var(--soft);
+    font-size: var(--small);
+    font-weight: 500;
+  }
+  .lead-message > p {
+    font-size: 15px;
+    line-height: 1.65;
+  }
+  .lead-ask > .props {
+    grid-template-columns: minmax(104px, 28%) minmax(0, 1fr);
+  }
+  .lead-answer {
+    white-space: pre-line;
+  }
+  .lead-reply {
+    max-width: 680px;
+  }
+  .lead-reply > summary::before {
+    display: none;
+  }
+  /* Once the draft is open, the filled button is the one that sends it. */
+  .lead-reply[open] > summary {
+    border-color: var(--edge);
+    background: var(--bg);
+    color: var(--ink);
+  }
+  .enquiry-reply {
+    padding-top: 14px;
+  }
+  .reply-templates {
+    margin-left: auto;
+  }
+  .lead-side > section {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+  }
+  .lead-side .props {
+    grid-template-columns: var(--label) minmax(0, 1fr);
+  }
+  .lead-side > section + section {
+    padding-top: 20px;
+    border-top: 1px solid var(--line);
+  }
+  .lead-update,
+  .lead-update > fieldset {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+  .lead-update .field {
+    grid-template-columns: var(--label) minmax(0, 1fr);
+    align-items: center;
+    gap: 8px;
+  }
+  .lead-update .lead-hint {
+    margin-left: calc(var(--label) + 8px);
+  }
+  .lead-related {
+    display: grid;
+    gap: 2px;
+  }
+  .lead-related li {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    padding-block: 4px;
+  }
+  .lead-related li > svg {
+    margin-top: 3px;
+  }
+  .lead-related li > div {
+    display: grid;
+    flex: 1;
+  }
+  .lead-related a {
+    font-weight: 500;
+  }
+  .lead-related time {
+    flex: none;
+    color: var(--soft);
+    font-size: var(--small);
+  }
+  .lead-note,
+  .lead-log .timeline {
+    max-width: 680px;
+  }
+  .lead-log .timeline {
+    margin-top: 4px;
+  }
+  .lead-log .timeline p {
+    margin-top: 2px;
+    color: var(--ink);
+  }
+  .lead-delete {
+    display: grid;
+    justify-items: start;
+    gap: 8px;
+    margin-left: -12px;
+  }
+  .lead-delete .btn.danger {
+    color: var(--red);
+  }
+
+  /* Follow-ups -------------------------------------------------------------- */
+  .jump a > .count {
+    color: var(--faint);
+    font-weight: 440;
+  }
+  .follow-up-toolbar > small {
+    margin-left: auto;
+  }
+  .follow-ups .entry > .meta {
+    max-width: none;
+  }
+  .follow-ups .stage {
+    width: 92px;
+  }
+  .follow-up-assignee {
+    width: 130px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .follow-up-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 6px;
+    margin-right: -8px;
+  }
+  .follow-up-controls .field {
+    width: 138px;
+  }
+  .follow-up-controls > .callout {
+    flex-basis: 100%;
+  }
+  /* It waits in its place, so that the row does not move when the date changes. */
+  .follow-up-save:disabled {
+    visibility: hidden;
+  }
+
+  @media (max-width: 1040px) {
+    .lead-next > .link {
+      display: block;
+    }
+    .record.lead {
+      grid-template-rows: none;
+      min-height: 0;
+    }
+    /* What they asked comes first, then what to do about it. */
+    .lead > .lead-side {
+      --label: 104px;
+      grid-column: 1;
+      grid-row: auto;
+      padding: 20px var(--gutter);
+      border-top: 1px solid var(--line);
+      border-left: 0;
+    }
+    .lead > .lead-log {
+      order: 0;
+      border-bottom: 0;
+    }
+    .follow-ups .entry {
+      flex-wrap: wrap;
+    }
+    .follow-ups .entry > .what {
+      flex-basis: 100%;
+    }
+    .follow-ups .entry > .meta {
+      width: 100%;
+    }
+    .follow-up-controls {
+      margin-left: auto;
+    }
+  }
+  @media (max-width: 760px) {
+    .inbox-short > span {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+    .btn.inbox-short {
+      width: var(--control);
+      padding: 0;
+    }
+    .inbox-views > .btn {
+      width: 40px;
+      margin-right: 8px;
+      padding: 0;
+    }
+    .saved-view > button {
+      width: 36px;
+      margin-left: -36px;
+    }
+    .saved-view > a {
+      padding-right: 38px;
+    }
+    .inbox-search {
+      flex-basis: 0;
+      max-width: none;
+    }
+    .inbox-filter-toggle {
+      display: block;
+    }
+    .inbox-filter-toggle[open] > summary {
+      background: var(--press);
+    }
+    .btn.inbox-near {
+      display: inline-flex;
+    }
+    .btn.inbox-far {
+      display: none;
+    }
+    .inbox-filter-toggle:not([open]) + .inbox-filters {
+      display: none;
+    }
+    .inbox-filter-toggle[open] + .inbox-filters {
+      display: grid;
+      flex-basis: 100%;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .inbox-filters .field {
+      max-width: none;
+    }
+    .inbox-filters > .btn.ghost {
+      margin: 0;
+    }
+    .follow-up-toolbar .field {
+      flex-basis: 0;
+      max-width: none;
+    }
+    /* "Assigned to me" is longer than "All forms". */
+    .follow-up-toolbar .field:first-of-type {
+      flex-grow: 1.35;
+    }
+    /* With "Clear filters" there, the buttons take a line of their own. */
+    .follow-up-toolbar:has(> .btn.ghost) .field {
+      flex-basis: 40%;
+    }
+    .follow-up-toolbar > small {
+      flex-basis: 100%;
+    }
+    .follow-ups .entry > .meta {
+      flex-wrap: wrap;
+    }
+    .follow-ups .stage {
+      width: auto;
+    }
+    .follow-up-assignee {
+      flex: 1;
+      width: auto;
+    }
+    .follow-up-controls {
+      flex-basis: 100%;
+      margin-left: 0;
+    }
+    .follow-up-save:disabled {
+      display: none;
+    }
+    .follow-up-controls .field {
+      flex: 1;
+      order: -1;
+      width: auto;
+    }
+    .lead-message > p {
+      font-size: 16px;
+    }
+    .lead > .lead-log {
+      padding-bottom: calc(88px + env(safe-area-inset-bottom));
+    }
+  }
 }
