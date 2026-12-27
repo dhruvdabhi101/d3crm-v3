@@ -1,60 +1,94 @@
-
-import { Card } from "@/components/ui/card";
-
-import { Button } from "@/components/ui/button";
-import { ArrowRight, ArrowUpRight, CalendarDays, Clock, Inbox, Plus } from "lucide-react";
+import { FileInput, Inbox, Plus } from "lucide-react";
 import Link from "next/link";
-import { EmptyState } from "@/components/empty-state";
-import { PageHeader } from "@/components/page-header";
-import { db } from "@/lib/db";
-import { getCurrentContext } from "@/lib/permissions";
-import { ACTIVE_FOLLOW_UP_STATUSES, followUpRange } from "@/lib/follow-up-filters";
+import { LeadStatusIcon } from "@/components/lead-status";
+import { Empty, Group, Page, Row } from "@/components/page";
+import { Button } from "@/components/ui/button";
 import { WeeklyActivity } from "@/components/weekly-activity";
-import { weeklyDays } from "@/lib/weekly-activity";
+import { db } from "@/lib/db";
+import { ACTIVE_FOLLOW_UP_STATUSES, followUpRange } from "@/lib/follow-up-filters";
+import { getCurrentContext } from "@/lib/permissions";
 import { leadReport, reportRange } from "@/lib/reports";
+import { weeklyDays } from "@/lib/weekly-activity";
 
+/** The first answer names the enquiry, usually with a person's name. The second one explains it. */
 function preview(data: unknown) {
-  const values = Object.values((data ?? {}) as Record<string, unknown>).filter((value) => typeof value === "string" && value);
-  return values.slice(0, 2).join(" · ") || "Submission received";
+  const [title = "Enquiry", more] = Object.values((data ?? {}) as Record<string, unknown>).filter((value): value is string => typeof value === "string" && value !== "");
+  return { title, more };
 }
+const shortDay = (date: Date) => date.toLocaleDateString("en", { month: "short", day: "numeric", timeZone: "UTC" });
 
 export default async function DashboardPage() {
   const { organization, membership } = await getCurrentContext();
   const canAdmin = ["OWNER", "ADMIN"].includes(membership.role);
-  const [forms, liveForms, submissions, recent] = await Promise.all([
-    db.form.count({ where: { organizationId: organization.id } }),
-    db.form.count({ where: { organizationId: organization.id, status: "LIVE" } }),
-    db.submission.count({ where: { form: { organizationId: organization.id } } }),
-    db.submission.findMany({ where: { form: { organizationId: organization.id } }, include: { form: { select: { id: true, name: true } } }, orderBy: { createdAt: "desc" }, take: 6 }),
-  ]);
   const now = new Date();
   const days = weeklyDays([], now);
-  const report = await leadReport(organization.id, reportRange(days[0].day, days[6].day, now));
-  const scheduled = { form: { organizationId: organization.id }, status: { in: [...ACTIVE_FOLLOW_UP_STATUSES] } };
-  const [unread, overdue, today, followUps] = await Promise.all([
-    db.submission.count({ where: { form: { organizationId: organization.id }, readAt: null } }),
+  const mine = { form: { organizationId: organization.id } };
+  const scheduled = { ...mine, status: { in: [...ACTIVE_FOLLOW_UP_STATUSES] } };
+  const [forms, submissions, recent, unread, overdue, today, followUps, report] = await Promise.all([
+    db.form.count({ where: { organizationId: organization.id } }),
+    db.submission.count({ where: mine }),
+    db.submission.findMany({ where: mine, select: { id: true, data: true, status: true, readAt: true, createdAt: true, form: { select: { name: true } } }, orderBy: { createdAt: "desc" }, take: 6 }),
+    db.submission.count({ where: { ...mine, readAt: null } }),
     db.submission.count({ where: { ...scheduled, followUpAt: followUpRange("overdue", now) } }),
     db.submission.count({ where: { ...scheduled, followUpAt: followUpRange("today", now) } }),
-    db.submission.findMany({ where: { ...scheduled, followUpAt: { not: null } }, select: { id: true, data: true, followUpAt: true, form: { select: { name: true } } }, orderBy: [{ followUpAt: "asc" }, { id: "asc" }], take: 5 }),
+    db.submission.findMany({ where: { ...scheduled, followUpAt: { not: null } }, select: { id: true, data: true, status: true, followUpAt: true, form: { select: { name: true } } }, orderBy: [{ followUpAt: "asc" }, { id: "asc" }], take: 5 }),
+    leadReport(organization.id, reportRange(days[0].day, days[6].day, now)),
   ]);
-  return <div className="page overview-page">
-    <PageHeader title="Overview" action={canAdmin ? <Button asChild variant="outline"><Link className="button button-secondary" href="/forms/new"><Plus size={16} />Create form</Link></Button> : undefined} />
-    <section className="stats-grid daily-priorities" aria-label="Your priorities">
-      <Link className="stat-card" data-attention={overdue > 0} href="/follow-ups?period=overdue"><p><Clock size={16} />Overdue <ArrowUpRight size={14} /></p><strong>{overdue.toLocaleString()}</strong></Link>
-      <Link className="stat-card" href="/follow-ups?period=today"><p><CalendarDays size={16} />Due today <ArrowUpRight size={14} /></p><strong>{today.toLocaleString()}</strong></Link>
-      <Link className="stat-card" href="/submissions?view=unread"><p><Inbox size={16} />Unread enquiries <ArrowUpRight size={14} /></p><strong>{unread.toLocaleString()}</strong></Link>
-    </section>
-    <div className="overview-grid">
-      <Card className="inbox-panel"><div className="panel-header"><div><h2>Latest enquiries</h2></div><Link className="text-link" href="/submissions">View inbox <ArrowUpRight size={14} /></Link></div>
-        {recent.length ? <div className="list">{recent.map(submission => <Link className="list-row" href={`/submissions/${submission.id}`} key={submission.id}><span className="submission-dot" aria-hidden /><span className="list-main"><strong>{preview(submission.data)}</strong><small>{submission.form.name}</small></span><time>{submission.createdAt.toLocaleDateString("en", { month: "short", day: "numeric" })}</time><ArrowRight className="row-arrow" size={15} /></Link>)}</div> : <EmptyState title="No enquiries yet" description="Connect a website form to start receiving enquiries." action={canAdmin ? <Link className="text-link" href={forms ? "/forms" : "/forms/new"}>{forms ? "Connect a form" : "Create your first form"} <ArrowRight size={14} /></Link> : undefined} />}
-      </Card>
-      <aside className="overview-followups"><header><h2>Next follow-ups <span className="heading-meta">UTC</span></h2><Link className="text-link" href="/follow-ups?period=all" title="All follow-ups" aria-label="All follow-ups"><ArrowUpRight size={17} /></Link></header>{followUps.length ? <ol>{followUps.map(lead => {
-        const dueDay = lead.followUpAt!.toISOString().slice(0, 10);
-        const todayDay = now.toISOString().slice(0, 10);
-        return <li key={lead.id}><Link href={`/submissions/${lead.id}`}><strong>{preview(lead.data)}</strong><span>{lead.form.name}</span></Link><time dateTime={lead.followUpAt!.toISOString()} data-overdue={dueDay < todayDay}>{dueDay < todayDay ? "Overdue" : dueDay === todayDay ? "Today" : "Upcoming"}<span>{lead.followUpAt!.toLocaleDateString("en", { month: "short", day: "numeric", timeZone: "UTC" })}</span></time></li>;
-      })}</ol> : <p className="quiet-note">No scheduled follow-ups. Open an enquiry to set its next step.</p>}</aside>
-    </div>
-    <div className="overview-metrics"><Link href="/submissions"><strong>{submissions.toLocaleString()}</strong> total enquiries <ArrowUpRight size={14} /></Link><Link href="/forms"><span className="live-dot" /><strong>{liveForms.toLocaleString()}</strong> live forms <span>of {forms.toLocaleString()}</span><ArrowUpRight size={14} /></Link></div>
-    <WeeklyActivity days={weeklyDays(report.daily, now)} total={report.totals.total - report.totals.spam} won={report.totals.won} />
-  </div>;
+  const todayDay = now.toISOString().slice(0, 10);
+  const create = canAdmin && <Button asChild variant={submissions ? "outline" : "default"}><Link href="/forms/new"><Plus size={15} />Create form</Link></Button>;
+
+  if (!submissions) return (
+    <Page title="Overview">
+      <Empty icon={forms ? Inbox : FileInput} title="No enquiries yet" hint={forms ? "Connect a form to your website. Each enquiry it sends will appear here." : "Create a form and connect it to your website. Each enquiry it sends will appear here."}>
+        {canAdmin && (forms ? <Button asChild><Link href="/forms">Connect a form</Link></Button> : create)}
+      </Empty>
+    </Page>
+  );
+
+  const priorities = [
+    { label: "Overdue", value: overdue, href: "/follow-ups?period=overdue", attention: overdue > 0 },
+    { label: "Due today", value: today, href: "/follow-ups?period=today" },
+    { label: "Unread enquiries", value: unread, href: "/submissions?view=unread" },
+  ];
+  return (
+    <Page title="Overview" actions={create}>
+      <section className="priorities" aria-label="Your priorities">
+        {priorities.map(({ label, value, href, attention }) => (
+          <Link className="stat-card" href={href} key={label} data-attention={attention}>
+            <span className="muted">{label}</span>
+            <strong className="metric">{value.toLocaleString()}</strong>
+          </Link>
+        ))}
+      </section>
+      <Group
+        title="Next follow-ups"
+        action={<Button asChild variant="ghost"><Link href="/follow-ups?period=all">All follow-ups</Link></Button>}
+        hint={followUps.length ? undefined : "Nothing is planned. Open an enquiry to set the date of its next step."}
+      >
+        {followUps.map(lead => {
+          const { title, more } = preview(lead.data);
+          const day = lead.followUpAt!.toISOString().slice(0, 10);
+          return (
+            <Row key={lead.id} href={`/submissions/${lead.id}`} title={title} sub={[more, lead.form.name].filter(Boolean).join(" · ")} icon={<LeadStatusIcon status={lead.status} />}>
+              <time dateTime={day} className={day < todayDay ? "danger" : undefined} title="Dates are in UTC">
+                {day < todayDay ? `Overdue, ${shortDay(lead.followUpAt!)}` : day === todayDay ? "Today" : shortDay(lead.followUpAt!)}
+              </time>
+            </Row>
+          );
+        })}
+      </Group>
+      <Group title="Latest enquiries" count={submissions.toLocaleString()} action={<Button asChild variant="ghost"><Link href="/submissions">View inbox</Link></Button>}>
+        {recent.map(lead => {
+          const { title, more } = preview(lead.data);
+          return (
+            <Row key={lead.id} href={`/submissions/${lead.id}`} title={title} sub={[more, lead.form.name].filter(Boolean).join(" · ")} icon={<LeadStatusIcon status={lead.status} />}>
+              {!lead.readAt && <span className="unread">Unread</span>}
+              <time dateTime={lead.createdAt.toISOString()}>{shortDay(lead.createdAt)}</time>
+            </Row>
+          );
+        })}
+      </Group>
+      <WeeklyActivity days={weeklyDays(report.daily, now)} total={report.totals.total - report.totals.spam} won={report.totals.won} />
+    </Page>
+  );
 }

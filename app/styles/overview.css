@@ -1,0 +1,167 @@
+/* The overview and the search box. */
+@layer components {
+  .priorities {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    border-bottom: 1px solid var(--line);
+  }
+  .stat-card {
+    display: grid;
+    gap: 4px;
+    padding: 16px var(--gutter);
+    transition: background var(--quick);
+  }
+  .stat-card + .stat-card {
+    border-left: 1px solid var(--line);
+  }
+  .stat-card[data-attention="true"] .metric {
+    color: var(--red);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .stat-card:hover {
+      background: var(--hover);
+    }
+  }
+
+  /* The last seven days ------------------------------------------------------ */
+  .week {
+    display: grid;
+    gap: 16px;
+    padding: 16px var(--gutter) 24px;
+  }
+  .week-sum {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+  }
+  .week-sum > :last-child {
+    margin-left: auto;
+  }
+  .week ol {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .week li {
+    display: grid;
+    gap: 6px;
+    color: var(--faint);
+    font-size: 11px;
+    text-align: center;
+  }
+  .week b {
+    color: var(--ink);
+  }
+  .week-track {
+    display: flex;
+    align-items: flex-end;
+    height: 96px;
+    border-bottom: 1px solid var(--line);
+  }
+  .week-track > i {
+    width: 100%;
+    min-height: 2px;
+    border-radius: 3px 3px 0 0;
+    background: var(--accent);
+  }
+  .week li[data-none] i {
+    background: var(--edge);
+  }
+  /* The day is not over yet. */
+  .week li[data-now] i {
+    opacity: 0.55;
+  }
+
+  /* Search ------------------------------------------------------------------- */
+  .search[data-slot="dialog-content"] {
+    top: 14dvh;
+    width: min(560px, calc(100vw - 24px));
+    max-height: 72dvh;
+    padding: 0;
+    overflow: hidden;
+    transform: translate(-50%, 0);
+    animation: appear var(--quick);
+  }
+  .search [data-slot="command"] {
+    display: flex;
+    flex-direction: column;
+    max-height: inherit;
+  }
+  [data-slot="command-input-wrapper"] {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 10px;
+    padding: 4px 16px;
+    border-bottom: 1px solid var(--line);
+    color: var(--faint);
+  }
+  [data-slot="command-input-wrapper"] input[data-slot="command-input"] {
+    min-height: 44px;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    outline: none;
+    font-size: 15px;
+  }
+  [data-slot="command-list"] {
+    padding: 6px;
+    overflow: auto;
+  }
+  [data-slot="command-group"] [cmdk-group-heading],
+  .search-said {
+    padding: 6px 10px;
+    color: var(--faint);
+    font-size: var(--small);
+  }
+  [data-slot="command-item"] {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: max(36px, var(--control));
+    padding: 5px 10px;
+    border-radius: var(--radius);
+    font-weight: 500;
+    cursor: pointer;
+  }
+  [data-slot="command-item"] > svg {
+    color: var(--soft);
+  }
+  [data-slot="command-item"][data-selected="true"] {
+    background: var(--hover);
+  }
+  .search-found {
+    display: grid;
+  }
+  .search-found > * {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .search-keys {
+    display: flex;
+    gap: 16px;
+    padding: 9px 16px;
+    border-top: 1px solid var(--line);
+    color: var(--faint);
+    font-size: 11px;
+  }
+  @media (max-width: 760px) {
+    .search[data-slot="dialog-content"] {
+      top: 12px;
+    }
+    [data-slot="command-input-wrapper"] input[data-slot="command-input"] {
+      font-size: 16px;
+    }
+    .search-keys {
+      display: none;
+    }
+    .stat-card {
+      padding: 14px 12px;
+    }
+    .stat-card span {
+      line-height: 1.3;
+    }
+  }
+}

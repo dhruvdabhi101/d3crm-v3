@@ -1,0 +1,375 @@
+/* Small parts that more than one area uses. */
+@layer components {
+  .skip-link {
+    position: fixed;
+    z-index: 50;
+    top: 8px;
+    left: 8px;
+    padding: 8px 14px;
+    border-radius: var(--radius);
+    background: var(--ink);
+    color: #fff;
+    font-weight: 500;
+    transform: translateY(-200%);
+  }
+  .skip-link:focus-visible {
+    transform: none;
+  }
+  .btn.large {
+    min-height: max(38px, var(--control));
+    padding-inline: 16px;
+    font-size: 14px;
+  }
+  .callout-title {
+    font-weight: 560;
+  }
+  .callout {
+    align-items: flex-start;
+  }
+  .callout a {
+    font-weight: 500;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .good,
+  .warn,
+  .danger {
+    text-decoration-color: currentColor;
+  }
+
+  /* A label around its field: the first line names it, <small> explains it. */
+  label.field {
+    color: var(--ink);
+    font-size: var(--text);
+  }
+  label.field > span:first-child {
+    color: var(--soft);
+    font-size: var(--small);
+    font-weight: 500;
+  }
+
+  /* Radix draws its own box, 15 px for a mouse and 20 px for a finger. */
+  [data-slot="checkbox"] {
+    display: inline-grid;
+    place-items: center;
+    flex: none;
+    width: 15px;
+    height: 15px;
+    padding: 0;
+    border: 1px solid #a9a9b4;
+    border-radius: 4px;
+    background: var(--bg);
+    color: #fff;
+    cursor: pointer;
+    transition: background var(--quick);
+  }
+  [data-slot="checkbox"]:is([data-state="checked"], [data-state="indeterminate"]) {
+    border-color: var(--accent);
+    background: var(--accent);
+  }
+  [data-slot="checkbox"]:disabled {
+    opacity: 0.45;
+    cursor: default;
+  }
+  .check > [data-slot="checkbox"] {
+    margin-block: 3px;
+  }
+  .check:has(> [data-slot="checkbox"]) {
+    align-items: flex-start;
+    padding-block: 4px;
+    font-weight: 440;
+    line-height: 1.5;
+  }
+
+  /* Two or three ways to see the same thing. */
+  .switch {
+    display: inline-flex;
+    width: fit-content;
+    max-width: 100%;
+    gap: 2px;
+    padding: 2px;
+    border-radius: 8px;
+    background: var(--press);
+  }
+  .switch > :is(a, button) {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: calc(var(--control) - 4px);
+    padding: 2px 10px;
+    border-radius: var(--radius);
+    color: var(--soft);
+    font-weight: 500;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  .switch > :is([aria-current], [aria-pressed="true"], [data-state="active"], [data-state="on"]) {
+    background: var(--bg);
+    box-shadow: var(--shadow);
+    color: var(--ink);
+  }
+
+  /* The ways to look at one list, in one line below the bar. It scrolls on a phone. */
+  .jump {
+    display: flex;
+    gap: 4px;
+    padding: 8px calc(var(--gutter) - 8px);
+    overflow-x: auto;
+    scrollbar-width: none;
+    border-bottom: 1px solid var(--line);
+  }
+  .jump a {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 7px;
+    min-height: max(28px, var(--control) - 8px);
+    padding: 2px 9px;
+    border-radius: var(--radius);
+    color: var(--soft);
+    font-weight: 500;
+    white-space: nowrap;
+  }
+  .jump [aria-current] {
+    background: var(--press);
+    color: var(--ink);
+  }
+  .toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    padding: 10px var(--gutter);
+    border-bottom: 1px solid var(--line);
+  }
+  .chips {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    padding: 8px var(--gutter);
+    border-bottom: 1px solid var(--line);
+  }
+  .chips .tag {
+    min-height: 24px;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .jump a:hover,
+    .chips a.tag:hover {
+      background: var(--hover);
+      color: var(--ink);
+    }
+    .switch > :is(a, button):hover {
+      color: var(--ink);
+    }
+  }
+
+  /* Columns of cards, one for each status. */
+  .board {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 272px;
+    align-items: start;
+    gap: 8px;
+    min-height: calc(100dvh - var(--bar));
+    padding: 12px var(--gutter);
+    overflow-x: auto;
+    background: var(--side);
+  }
+  .board > section {
+    display: grid;
+    align-content: start;
+    gap: 6px;
+    min-height: 200px;
+    padding: 4px;
+    border-radius: var(--round);
+  }
+  .board header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 32px;
+    padding: 0 6px;
+  }
+  .board .count {
+    color: var(--faint);
+  }
+  .board .card {
+    display: grid;
+    gap: 4px;
+    padding: 9px 11px 10px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--bg);
+    box-shadow: var(--shadow);
+  }
+  .board .card :is(a, .open) {
+    font-weight: 500;
+    line-height: 1.4;
+  }
+  .board .none {
+    padding: 8px 6px;
+    color: var(--faint);
+    font-size: var(--small);
+  }
+
+  /* Something that opens on demand. */
+  summary {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: var(--control);
+    color: var(--soft);
+    font-weight: 500;
+    cursor: pointer;
+    list-style: none;
+  }
+  summary::-webkit-details-marker {
+    display: none;
+  }
+  summary::before {
+    content: "";
+    width: 6px;
+    height: 6px;
+    margin: 0 3px;
+    border: solid var(--faint);
+    border-width: 0 1.5px 1.5px 0;
+    transform: rotate(-45deg);
+    transition: transform var(--quick);
+  }
+  details[open] > summary::before {
+    transform: rotate(45deg);
+  }
+
+  /* Settings: a list of named groups with a thin line around each. */
+  .settings {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 32px;
+  }
+  .settings .group,
+  .boxed {
+    border: 1px solid var(--line);
+    border-radius: var(--round);
+    overflow: hidden;
+  }
+  .settings .group > header {
+    margin: 0;
+    padding-inline: 16px;
+    border-top: 0;
+  }
+  .settings .group > :last-child {
+    border-bottom: 0;
+  }
+  .settings :is(.entry, .hint, .pad) {
+    padding-inline: 16px;
+  }
+  .settings .hint:not(:last-child) {
+    border-bottom: 1px solid var(--line);
+  }
+  .pad {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+    padding: 16px var(--gutter) 20px;
+  }
+
+  /* Code, keys and prompts to copy. */
+  .code {
+    max-height: 420px;
+    padding: 12px 14px;
+    overflow: auto;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--side);
+    font: 12px/1.6 ui-monospace, SFMono-Regular, Menlo, monospace;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    tab-size: 2;
+  }
+  code {
+    font: 0.94em ui-monospace, SFMono-Regular, Menlo, monospace;
+    overflow-wrap: anywhere;
+  }
+  /* The button keeps its width while its words change to "Copied". */
+  .button-label {
+    display: grid;
+  }
+  .button-label > * {
+    grid-area: 1 / 1;
+  }
+  .button-label-size {
+    visibility: hidden;
+  }
+
+  .track[data-slot="progress"] > * {
+    width: 100%;
+    transition: transform var(--quick);
+  }
+  [data-slot="accordion-item"] {
+    border-bottom: 1px solid var(--line);
+  }
+  [data-slot="accordion-trigger"] {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    width: 100%;
+    min-height: max(44px, var(--control));
+    font-weight: 560;
+    text-align: left;
+    cursor: pointer;
+  }
+  [data-slot="accordion-trigger"] > svg {
+    color: var(--faint);
+    transition: transform var(--quick);
+  }
+  [data-slot="accordion-trigger"][data-state="open"] > svg {
+    transform: rotate(180deg);
+  }
+  [data-slot="accordion-content"] {
+    padding-bottom: 14px;
+    color: var(--soft);
+  }
+
+  /* Grey bars where rows will be. */
+  .skeleton {
+    height: 12px;
+    border-radius: 4px;
+    background: var(--press);
+    animation: breathe 1.4s ease-in-out infinite alternate;
+  }
+  @keyframes breathe {
+    to {
+      opacity: 0.5;
+    }
+  }
+  @media (max-width: 760px), (pointer: coarse) {
+    [data-slot="checkbox"] {
+      width: 20px;
+      height: 20px;
+    }
+    .board {
+      grid-auto-columns: min(300px, 84vw);
+      padding-bottom: calc(88px + env(safe-area-inset-bottom));
+    }
+  }
+}
+@layer components {
+  .unread {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--accent-deep);
+    font-size: var(--small);
+    font-weight: 500;
+  }
+  .unread::before {
+    content: "";
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--accent);
+  }
+}

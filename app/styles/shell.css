@@ -1,0 +1,390 @@
+@layer components {
+  .desk {
+    display: grid;
+    grid-template-columns: 220px minmax(0, 1fr);
+    min-height: 100dvh;
+  }
+  .rail {
+    position: sticky;
+    top: 0;
+    height: 100dvh;
+    padding: 12px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    overflow: auto;
+    background: var(--side);
+    border-right: 1px solid var(--line);
+  }
+  .rail > .brand {
+    flex: none;
+    margin-bottom: 4px;
+    padding-block: 4px;
+    color: var(--ink);
+    font-weight: 600;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 8px 12px;
+    font-weight: 600;
+  }
+  .brand span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .rail h2,
+  .more h2 {
+    padding: 14px 8px 4px;
+    color: var(--faint);
+    font-size: var(--small);
+    font-weight: 500;
+  }
+  .rail a,
+  .rail button,
+  .more :is(a, button) {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    width: 100%;
+    min-height: 28px;
+    padding: 3px 8px;
+    border-radius: var(--radius);
+    color: var(--soft);
+    font-weight: 500;
+    cursor: pointer;
+    transition: background var(--quick);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .rail a:hover,
+    .rail button:hover {
+      background: var(--press);
+    }
+  }
+  .rail [aria-current] {
+    background: var(--press);
+    color: var(--ink);
+  }
+  .rail > .find {
+    flex: none;
+    margin-bottom: 6px;
+  }
+  .find kbd {
+    margin-left: auto;
+  }
+  /* The workspace you are in. It looks like a line of text until you touch it. */
+  .workspace-switcher select {
+    border-color: transparent;
+    background-color: transparent;
+    padding-left: 8px;
+    font-weight: 560;
+  }
+  .rail .workspace-switcher select:focus {
+    background-color: var(--bg);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .rail .workspace-switcher select:hover {
+      border-color: transparent;
+      background-color: var(--press);
+    }
+  }
+  .rail footer {
+    margin-top: auto;
+    padding-top: 12px;
+  }
+  .who {
+    padding: 0 8px 4px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    color: var(--faint);
+    font-size: var(--small);
+  }
+  .dock {
+    display: none;
+  }
+
+  /* Something to do before everything else, above the bar. */
+  .notice {
+    max-width: none;
+    padding: 8px var(--gutter);
+    background: var(--amber-soft);
+    color: var(--amber);
+    font-size: var(--small);
+  }
+  .notice a {
+    color: inherit;
+    font-weight: 560;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  /* Page ------------------------------------------------------------------- */
+  .bar {
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    display: flex;
+    align-items: center;
+    gap: 8px 12px;
+    min-height: var(--bar);
+    padding: 8px var(--gutter);
+    background: var(--bg);
+    border-bottom: 1px solid var(--line);
+  }
+  .bar .crumb {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex: 1;
+  }
+  .bar .crumb > a {
+    flex: none;
+    max-width: 35%;
+    overflow: hidden;
+    color: var(--soft);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .bar .crumb > svg {
+    flex: none;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .bar .crumb > a:hover {
+      color: var(--ink);
+    }
+  }
+  .bar .crumb > svg {
+    color: var(--faint);
+  }
+  .bar h1 {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .bar .count {
+    flex: none;
+    color: var(--faint);
+  }
+  .bar .actions {
+    flex: none;
+    flex-wrap: nowrap;
+  }
+  .content {
+    padding: 0 0 72px;
+  }
+  .content.padded {
+    padding: 24px var(--gutter) 72px;
+  }
+  .content.narrow {
+    width: min(100%, 768px);
+    margin-inline: auto;
+    padding: 32px var(--gutter) 72px;
+  }
+  /* A record: what happened on the left, what is true about it on the right. */
+  .record {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 320px;
+    min-height: calc(100dvh - var(--bar));
+  }
+  .record > :last-child {
+    border-left: 1px solid var(--line);
+    padding: 20px;
+  }
+  .record > :first-child {
+    padding-bottom: 72px;
+  }
+  .stackable {
+    display: grid;
+    gap: 28px;
+    align-content: start;
+  }
+  .phone-only {
+    display: none;
+  }
+
+  /* Pages outside the frame ------------------------------------------------ */
+  .alone {
+    display: grid;
+    align-content: center;
+    justify-items: center;
+    gap: 6px;
+    min-height: 100dvh;
+    padding: 24px;
+    text-align: center;
+  }
+  .alone > svg {
+    margin-bottom: 14px;
+  }
+  .alone h1 {
+    font-size: 18px;
+  }
+  .alone p {
+    color: var(--soft);
+  }
+  .alone .actions {
+    margin-top: 16px;
+  }
+  .login form {
+    width: min(100%, 300px);
+    margin-top: 18px;
+    text-align: left;
+  }
+  .login .btn {
+    width: 100%;
+    margin-top: 4px;
+  }
+
+  @media (max-width: 1040px) {
+    .record {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .record > :last-child {
+      order: -1;
+      border-left: 0;
+      border-bottom: 1px solid var(--line);
+      padding: 16px var(--gutter);
+    }
+  }
+  @media (max-width: 760px) {
+    html {
+      scroll-padding-bottom: calc(64px + env(safe-area-inset-bottom));
+    }
+    .wide-only {
+      display: none;
+    }
+    .phone-only {
+      display: inline;
+    }
+    .desk {
+      display: block;
+    }
+    .rail {
+      display: none;
+    }
+    /* A record's name gets its own line, so it can be read in full. */
+    .bar:has(.crumb > a) {
+      flex-wrap: wrap;
+    }
+    .bar .crumb:has(> a) {
+      display: contents;
+    }
+    .bar .crumb > a {
+      flex: 1;
+      min-width: 5ch;
+      max-width: none;
+      line-height: var(--control);
+    }
+    .bar .crumb > a::before {
+      content: "";
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      margin: 0 7px 1px 3px;
+      border: solid currentColor;
+      border-width: 0 0 2px 2px;
+      transform: rotate(45deg);
+    }
+    .bar .crumb > a + svg {
+      display: none;
+    }
+    .bar .crumb > a ~ h1 {
+      order: 3;
+      flex: 1 0 100%;
+      padding-bottom: 6px;
+      white-space: normal;
+    }
+    .bar:has(.crumb > a) .actions {
+      flex: 0 1 auto;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      gap: 4px;
+    }
+    .bar:has(.crumb > a) .actions .btn {
+      padding-inline: 9px;
+    }
+    .content,
+    .content.padded,
+    .content.narrow,
+    .record > :first-child {
+      padding-bottom: calc(88px + env(safe-area-inset-bottom));
+    }
+    .content.narrow,
+    .content.padded {
+      padding-top: 16px;
+    }
+    .record > :first-child {
+      padding-bottom: 0;
+    }
+    .dock {
+      position: fixed;
+      z-index: 5;
+      inset: auto 0 0;
+      display: grid;
+      grid-auto-flow: column;
+      grid-auto-columns: minmax(0, 1fr);
+      padding: 4px 4px calc(4px + env(safe-area-inset-bottom));
+      background: var(--bg);
+      border-top: 1px solid var(--line);
+    }
+    .dock > a,
+    .dock > button {
+      display: grid;
+      justify-items: center;
+      align-content: center;
+      gap: 3px;
+      min-height: 52px;
+      border-radius: var(--radius);
+      color: var(--faint);
+      /* Five names on 360 px. */
+      font-size: 10px;
+      font-weight: 500;
+      white-space: nowrap;
+    }
+    .dock [aria-current] {
+      color: var(--accent);
+    }
+    .more {
+      display: grid;
+      padding: 12px 12px calc(20px + env(safe-area-inset-bottom));
+    }
+    .more .workspace-switcher {
+      margin-bottom: 8px;
+    }
+    .more .workspace-switcher select {
+      border-color: var(--edge);
+    }
+    .more footer {
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1px solid var(--line);
+    }
+    .more :is(a, button) {
+      min-height: 48px;
+      gap: 12px;
+      color: var(--ink);
+    }
+    .more [aria-current] {
+      background: var(--hover);
+    }
+  }
+}
+/* A thin line while the next page is on its way. */
+.loadline {
+  position: fixed;
+  z-index: 20;
+  inset: 0 0 auto;
+  height: 2px;
+  background: var(--accent);
+  transform-origin: left;
+  animation: loadline 8s cubic-bezier(0.1, 0.7, 0.1, 1) forwards;
+}
+@keyframes loadline {
+  from {
+    transform: scaleX(0.08);
+  }
+  to {
+    transform: scaleX(0.92);
+  }
+}

@@ -1,0 +1,246 @@
+/* What lies above the page. Radix keeps the focus, the Escape key and the backdrop;
+   data-slot names its parts. */
+@layer components {
+  [data-slot="sheet-overlay"],
+  [data-slot="dialog-overlay"],
+  [data-slot="alert-dialog-overlay"] {
+    position: fixed;
+    inset: 0;
+    z-index: 30;
+    background: rgb(20 20 30 / 28%);
+    animation: appear var(--quick);
+  }
+  [data-slot="sheet-content"],
+  [data-slot="dialog-content"],
+  [data-slot="alert-dialog-content"],
+  [data-slot="dropdown-menu-content"] {
+    background: var(--bg);
+    color: var(--ink);
+    box-shadow: var(--lift);
+    outline: none;
+  }
+  @keyframes appear {
+    from {
+      opacity: 0;
+    }
+  }
+
+  /* A side panel to add or edit one thing ----------------------------------- */
+  [data-slot="sheet-content"] {
+    position: fixed;
+    z-index: 31;
+    inset: 0 0 0 auto;
+    width: min(520px, 100vw);
+    overflow: auto;
+    border-left: 1px solid var(--line);
+    overscroll-behavior: contain;
+    animation: slide var(--panel);
+  }
+  @keyframes slide {
+    from {
+      opacity: 0;
+      transform: translateX(24px);
+    }
+  }
+  [data-slot="sheet-header"] {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    display: grid;
+    align-content: center;
+    min-height: var(--bar);
+    padding: 8px 60px 8px 20px;
+    background: var(--bg);
+    border-bottom: 1px solid var(--line);
+  }
+  [data-slot="sheet-title"] {
+    font-size: var(--title);
+    line-height: 1.35;
+  }
+  [data-slot="sheet-description"] {
+    color: var(--soft);
+    font-size: var(--small);
+  }
+  [data-slot="sheet-close"],
+  [data-slot="dialog-close"].btn {
+    position: absolute;
+    z-index: 3;
+    top: calc((var(--bar) - var(--control)) / 2);
+    right: 12px;
+  }
+  [data-slot="sheet-close"] {
+    position: fixed;
+  }
+  .sheet-body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    gap: 20px;
+    padding: 20px 20px calc(28px + env(safe-area-inset-bottom));
+  }
+
+  /* A question before something that is hard to undo ------------------------- */
+  [data-slot="alert-dialog-content"],
+  [data-slot="dialog-content"] {
+    position: fixed;
+    z-index: 31;
+    top: 50%;
+    left: 50%;
+    width: min(400px, calc(100vw - 32px));
+    max-height: calc(100dvh - 32px);
+    overflow: auto;
+    padding: 18px;
+    border: 1px solid var(--line);
+    border-radius: var(--round);
+    transform: translate(-50%, -50%);
+    animation: arrive var(--quick);
+  }
+  @keyframes arrive {
+    from {
+      opacity: 0;
+      transform: translate(-50%, -50%) scale(0.97);
+    }
+  }
+  [data-slot="alert-dialog-title"],
+  [data-slot="dialog-title"] {
+    font-size: var(--text);
+  }
+  [data-slot="alert-dialog-description"] {
+    margin-top: 6px;
+    color: var(--soft);
+  }
+  [data-slot="alert-dialog-footer"],
+  [data-slot="dialog-footer"] {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 18px;
+  }
+
+  /* Menus -------------------------------------------------------------------- */
+  [data-slot="dropdown-menu-content"] {
+    z-index: 32;
+    min-width: 180px;
+    max-width: calc(100vw - 16px);
+    max-height: var(--radix-dropdown-menu-content-available-height);
+    overflow: auto;
+    padding: 5px;
+    border: 1px solid var(--line);
+    border-radius: var(--round);
+    animation: appear 100ms var(--ease);
+  }
+  [data-slot="dropdown-menu-item"] {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    min-height: var(--control);
+    padding: 4px 9px;
+    border-radius: var(--radius);
+    font-weight: 500;
+    cursor: pointer;
+    outline: none;
+    user-select: none;
+  }
+  [data-slot="dropdown-menu-item"] > svg {
+    width: 16px;
+    height: 16px;
+    color: var(--soft);
+  }
+  [data-slot="dropdown-menu-item"][data-highlighted] {
+    background: var(--hover);
+  }
+  [data-slot="dropdown-menu-item"][data-disabled] {
+    color: var(--faint);
+    cursor: default;
+  }
+  [data-slot="dropdown-menu-item"][data-variant="destructive"],
+  [data-slot="dropdown-menu-item"][data-variant="destructive"] > svg {
+    color: var(--red);
+  }
+  [data-slot="dropdown-menu-label"] {
+    padding: 5px 9px;
+    color: var(--faint);
+    font-size: var(--small);
+  }
+  [data-slot="dropdown-menu-separator"] {
+    height: 1px;
+    margin: 5px -5px;
+    background: var(--line);
+  }
+  [data-slot="tooltip-content"] {
+    z-index: 33;
+    max-width: 260px;
+    padding: 4px 8px;
+    border-radius: var(--radius);
+    background: var(--ink);
+    color: #fff;
+    font-size: 12px;
+    animation: appear 100ms var(--ease);
+  }
+  [data-slot="tooltip-content"] svg {
+    fill: var(--ink);
+  }
+
+  /* Says that something worked ----------------------------------------------- */
+  .toast {
+    position: fixed;
+    z-index: 40;
+    right: 20px;
+    bottom: 20px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: max-content;
+    max-width: min(420px, calc(100vw - 32px));
+    min-height: 40px;
+    padding: 8px 10px 8px 14px;
+    border: 1px solid var(--line);
+    border-radius: var(--round);
+    background: var(--bg);
+    box-shadow: var(--lift);
+    animation: rise var(--quick);
+  }
+  .toast > svg {
+    color: var(--green);
+  }
+  @keyframes rise {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+  }
+  /* Shown while at least one row is ticked. */
+  .bulk {
+    position: sticky;
+    bottom: 16px;
+    z-index: 4;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    width: max-content;
+    max-width: calc(100% - 32px);
+    margin: 12px auto;
+    padding: 8px 8px 8px 14px;
+    border: 1px solid var(--edge);
+    border-radius: var(--round);
+    background: var(--bg);
+    box-shadow: var(--lift);
+  }
+  .bulk .field {
+    width: 150px;
+  }
+  @media (max-width: 760px) {
+    .toast {
+      right: 16px;
+      left: 16px;
+      bottom: calc(76px + env(safe-area-inset-bottom));
+      width: auto;
+      max-width: none;
+    }
+    .bulk {
+      bottom: calc(72px + env(safe-area-inset-bottom));
+    }
+  }
+}

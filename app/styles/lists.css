@@ -1,0 +1,319 @@
+@layer components {
+  /* Groups and rows -------------------------------------------------------- */
+  .group > header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 36px;
+    padding: 4px var(--gutter);
+    background: var(--side);
+    border-block: 1px solid var(--line);
+  }
+  .group + .group > header,
+  .record .group:first-child > header {
+    margin-top: -1px;
+  }
+  .group > header h2 {
+    font-weight: 560;
+  }
+  .group > header .count {
+    color: var(--faint);
+  }
+  .group > header > :nth-last-child(1):not(h2, .count) {
+    margin-left: auto;
+  }
+  .group > .hint {
+    padding: 14px var(--gutter);
+    max-width: none;
+    color: var(--soft);
+  }
+  .entry {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: var(--line-row);
+    padding: 4px var(--gutter);
+    border-bottom: 1px solid var(--line);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .entry:has(> .what > a:hover) {
+      background: var(--hover);
+    }
+  }
+  .entry > .what {
+    flex: 1;
+    display: flex;
+    align-items: baseline;
+    gap: 0 10px;
+  }
+  .entry > .what > * {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .entry > .what > :is(a, strong) {
+    flex: 0 1 auto;
+    max-width: 100%;
+    font-weight: 500;
+  }
+  .entry > .what > small {
+    flex: 1 2 0;
+  }
+  .entry > .what > a {
+    position: relative;
+  }
+  /* A quiet button at the end of a row lines up with the text above it. */
+  .entry > .meta > :last-child:is(.btn.ghost),
+  .entry > .meta > .form:last-child .btn.ghost:last-child,
+  .group > header > .btn.ghost:last-child {
+    margin-right: -12px;
+  }
+  .entry > .meta {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 10px;
+    max-width: 60%;
+    color: var(--soft);
+  }
+  .entry > .mark {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 16px;
+    color: var(--faint);
+  }
+
+  /* Tables ----------------------------------------------------------------- */
+  .list {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: left;
+    table-layout: fixed;
+  }
+  .list th {
+    height: 32px;
+    padding: 0 8px;
+    background: var(--side);
+    border-bottom: 1px solid var(--line);
+    color: var(--soft);
+    font-size: var(--small);
+    font-weight: 500;
+    white-space: nowrap;
+  }
+  .list td {
+    height: var(--line-row);
+    padding: 4px 8px;
+    border-bottom: 1px solid var(--line);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .list :is(th, td):first-child {
+    padding-left: var(--gutter);
+  }
+  .list :is(th, td):last-child {
+    padding-right: var(--gutter);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .list tbody tr:hover {
+      background: var(--hover);
+    }
+  }
+  .list tr:has(:checked) {
+    background: var(--accent-soft);
+  }
+  .list .num {
+    text-align: right;
+  }
+  .list td a {
+    font-weight: 500;
+  }
+
+  /* Small parts ------------------------------------------------------------ */
+  .stage {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+  }
+  .tag {
+    display: inline-flex;
+    width: fit-content;
+    align-items: center;
+    gap: 5px;
+    padding: 1px 7px;
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    color: var(--soft);
+    font-size: var(--small);
+    font-weight: 500;
+    white-space: nowrap;
+  }
+  .tag.good {
+    border-color: transparent;
+    background: var(--green-soft);
+    color: var(--green);
+  }
+  .tag.warn {
+    border-color: transparent;
+    background: var(--amber-soft);
+    color: var(--amber);
+  }
+  .tag.danger {
+    border-color: transparent;
+    background: var(--red-soft);
+    color: var(--red);
+  }
+  .empty {
+    display: grid;
+    justify-items: center;
+    gap: 4px;
+    padding: 72px var(--gutter);
+    text-align: center;
+  }
+  .empty > svg {
+    margin-bottom: 10px;
+    color: var(--faint);
+  }
+  .empty p {
+    max-width: 44ch;
+    color: var(--soft);
+  }
+  .empty .actions {
+    justify-content: center;
+    margin-top: 14px;
+  }
+  .props {
+    display: grid;
+    grid-template-columns: 104px minmax(0, 1fr);
+    gap: 2px 8px;
+  }
+  .props > dt,
+  .props > dd {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    min-height: 28px;
+    padding-block: 3px;
+  }
+  .props > dt {
+    align-items: start;
+    padding-top: 5px;
+    color: var(--faint);
+    font-size: var(--small);
+  }
+  .meter {
+    display: grid;
+    gap: 6px;
+  }
+  .meter > div:first-child {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .track {
+    height: 4px;
+    border-radius: 4px;
+    background: var(--press);
+    overflow: hidden;
+  }
+  .track > div {
+    height: 100%;
+    border-radius: inherit;
+    background: var(--accent);
+  }
+  .figures {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    border-bottom: 1px solid var(--line);
+  }
+  .figures > div {
+    display: grid;
+    align-content: space-between;
+    gap: 4px;
+    padding: 16px var(--gutter);
+  }
+  .figures > div + div {
+    border-left: 1px solid var(--line);
+  }
+  .metric {
+    font-size: 20px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    line-height: 1.25;
+  }
+  .timeline {
+    display: grid;
+  }
+  .timeline li {
+    position: relative;
+    display: grid;
+    grid-template-columns: 16px minmax(0, 1fr);
+    gap: 0 12px;
+    padding: 0 0 18px;
+  }
+  .timeline li > svg {
+    margin-top: 2px;
+    color: var(--faint);
+    background: var(--bg);
+  }
+  .timeline li:not(:last-child)::before {
+    content: "";
+    position: absolute;
+    inset: 22px auto 2px 7.5px;
+    width: 1px;
+    background: var(--line);
+  }
+  .timeline p {
+    margin-top: 2px;
+    color: var(--soft);
+  }
+  .timeline small {
+    margin-left: 8px;
+    color: var(--faint);
+  }
+  .pager {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px var(--gutter);
+    color: var(--soft);
+  }
+  .pager > span {
+    margin-right: auto;
+  }
+  @media (max-width: 760px) {
+    .figures > div {
+      padding: 14px 12px;
+    }
+    .metric {
+      font-size: 17px;
+    }
+    .entry {
+      padding-block: 7px;
+    }
+    /* A heading, what it counts and its button do not always fit on one line. */
+    .group > header {
+      flex-wrap: wrap;
+    }
+    .group > header > :last-child:not(h2) {
+      flex: none;
+      max-width: 100%;
+    }
+    .entry > .what {
+      display: grid;
+      gap: 1px;
+    }
+    .entry > .what > * {
+      white-space: normal;
+      display: -webkit-box;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 2;
+    }
+    .entry > .what > a::after {
+      content: "";
+      position: absolute;
+      inset: -8px 0;
+    }
+  }
+}

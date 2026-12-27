@@ -1,0 +1,49 @@
+/* One accent, one grey scale, three meanings. Every colour in the app comes from here. */
+:root {
+  color-scheme: light;
+  --bg: #ffffff;
+  --side: #f7f7f8;
+  --hover: #f4f4f6;
+  --press: #ebebef;
+  --line: #ececef;
+  --edge: #d9d9df;
+  --ink: #1c1c21;
+  --soft: #5c5d66;
+  --faint: #70717a;
+  --accent: #08796a;
+  --accent-deep: #075e53;
+  --accent-soft: #eaf5f1;
+  --red: #b5253c;
+  --red-soft: #fdf1f2;
+  --amber: #8a5000;
+  --amber-soft: #fdf5e7;
+  --green: #17693b;
+  --green-soft: #edf7f1;
+
+  --text: 13px;
+  --small: 12px;
+  --title: 15px;
+  --control: 30px;
+  --line-row: 40px;
+  --gutter: 24px;
+  --bar: 48px;
+  --radius: 6px;
+  --round: 10px;
+  --shadow: 0 1px 2px rgb(20 20 30 / 6%);
+  --lift: 0 12px 40px rgb(20 20 30 / 16%), 0 2px 6px rgb(20 20 30 / 8%);
+  --ease: cubic-bezier(0.23, 1, 0.32, 1);
+  --quick: 140ms var(--ease);
+  --panel: 220ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+/* Fingers need 44px. A mouse does not. */
+@media (max-width: 760px), (pointer: coarse) {
+  :root {
+    --text: 15px;
+    --small: 13px;
+    --title: 17px;
+    --control: 44px;
+    --line-row: 52px;
+    --gutter: 16px;
+    --bar: 56px;
+  }
+}
