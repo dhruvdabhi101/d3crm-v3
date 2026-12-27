@@ -66,6 +66,8 @@ export function LegalDocument({ title, intro, children }: { title: string; intro
   );
 }
 
+const escaped = (text: string) => text.replace(/[&<>"']/g, character => `&#${character.charCodeAt(0)};`);
+
 export function LegalContact() {
   const profile = legalProfile();
   return (
@@ -77,9 +79,14 @@ export function LegalContact() {
             d3CRM is operated by <strong>{profile.name}</strong>.
           </p>
           <address>{profile.address}</address>
-          <p>
-            Privacy requests, account-consent withdrawal, complaints, and legal notices: <a href={`mailto:${profile.email}`}>{profile.email}</a>. Grievance contact: {profile.grievanceContact}.
-          </p>
+          {/* Cloudflare hides addresses in a public page from robots by rewriting them. React does not compare
+              what stands in __html; otherwise it would find other text than it sent and draw the page twice. */}
+          <p
+            suppressHydrationWarning
+            dangerouslySetInnerHTML={{
+              __html: `Privacy requests, account-consent withdrawal, complaints, and legal notices: <a href="mailto:${escaped(profile.email)}">${escaped(profile.email)}</a>. Grievance contact: ${escaped(profile.grievanceContact)}.`,
+            }}
+          />
         </>
       ) : (
         <p>The operator’s public contact details are pending. New registrations remain closed until these details are available.</p>

@@ -82,6 +82,10 @@ Write the product for an owner-operator who isn't technical. Use plain language,
 
 When you upgrade Next, remove the patch and its lines in `pnpm-workspace.yaml`, then save an enquiry and add a note 50 times each on a production build and see whether the button always comes back.
 
+## Cloudflare in front
+
+Cloudflare rewrites the email addresses it finds in a page, and React then draws that page twice (error 418). A new signed-in route goes into `PRIVATE_PAGES` in `next.config.ts`, which switches it off. On a public page, print an address the way `LegalContact` does.
+
 ## CSS
 
 d3CRM looks like the other d3tech apps (d3desk, Baki, Otlo, Patrak): a grey rail, a white page, thin lines between rows instead of cards, small type, one filled button on a screen, a side panel to add or edit. Only the green accent is its own.
